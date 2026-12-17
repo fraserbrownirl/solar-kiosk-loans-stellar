@@ -2,12 +2,18 @@
 
 ## Goal
 
-Build a platform on Stellar where lenders fund solar battery-charging kiosks with USDT0 loans.
+Build a platform on Stellar where lenders fund solar battery-charging kiosks with loans denominated in the deployment’s configured token: Circle test USDC on Stellar testnet and USDT0 on Stellar mainnet.
 
 Each kiosk operator repays a fixed rate per kWh of solar energy their Victron charge controller produces, billed weekly, until the principal plus a fixed return is repaid.
+
+The build has two main goals:
+
+1. **Win the Stellar hackathon.** Maximise the judging score with a complete, verifiable testnet product and submission.
+2. **Demonstrate the product to Tether.** Show a production-oriented mainnet deployment using real USDT0.
+
 - Energy production is read from the Victron VRM cloud API. No extra hardware is installed. Victron runs a public demo account.
 - Every daily kWh reading, weekly invoice, payment and lender distribution is recorded on-chain.
-- Deliverables: a Soroban smart contract, a TypeScript backend (VRM reporter, weekly billing, chain indexer, REST API), a web frontend, and an automated test suite.
+- Deliverables: a Soroban smart contract, a TypeScript backend (VRM reporter, weekly billing, chain indexer, REST API), a web frontend, an automated test suite, testnet and mainnet deployment scripts, and judge-facing documentation and demo evidence.
 
 ## Roles
 
@@ -29,17 +35,17 @@ Each loan is fixed at creation by these terms:
 
 | Term | Meaning |
 | --- | --- |
-| `principal` | USDT0 to raise, in base units (USDT0 on Stellar has 7 decimals) |
+| `principal` | Configured token to raise, in base units (both supported tokens have 7 decimals) |
 | `return_bps` | Fixed return in basis points, e.g. 2500 = 25% |
 | `total_owed` | Computed: `principal × (10000 + return_bps) / 10000` |
-| `rate_per_kwh` | USDT0 base units owed per kWh produced |
+| `rate_per_kwh` | Configured-token base units owed per kWh produced |
 | `funding_deadline` | Unix timestamp; the raise must fill before it |
 | `supplier`, `operator`, `reporter` | Addresses for those roles |
 | `vrm_site_id` | Victron installation ID; kept off-chain in the backend |
 
 Phases, in order:
 
-1. **Funding.** Lenders contribute USDT0 until `raised == principal`. A contribution that would take `raised` past `principal` is rejected.
+1. **Funding.** Lenders contribute the configured token until `raised == principal`. A contribution that would take `raised` past `principal` is rejected.
 2. **Funded.** Reached automatically on the contribution that fills the raise. No more contributions are accepted.
 3. **Disbursed.** The loan manager sends exactly `principal` from the loan’s escrow to the supplier.
 4. **Active.** The loan manager sets the first reporting day (a UTC midnight). From then on, the reporter submits daily kWh, weeks are invoiced, and the operator repays.
@@ -58,14 +64,20 @@ Repayment rules:
 
 ## Smart contract (Soroban, Rust)
 
-One contract holds every loan. All USDT0 (contributions, escrow, repayments) is held by the contract and accounted per loan.
+One contract holds every loan. All contributed, escrowed and repaid tokens are held by the contract and accounted per loan.
 
-The payment token is USDT0, Tether’s USDT on Stellar.
+The payment token depends on the network. The contract code is identical on both networks; the token’s Stellar Asset Contract (SAC) address is passed to `init` once per deployment, and every loan in that deployment uses it.
 
-- It is a classic Stellar asset, `USDT0:GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q`, with a Stellar Asset Contract at `CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF`. It has 7 decimals, so 1 USDT0 = 10,000,000 base units.
-- Other issuers also publish assets named USDT0. Never accept the asset by its code alone. At deploy time, derive the SAC from the code plus that issuer, check it matches the address above, and pass it to `init`.
-- The frontend and backend identify the asset everywhere by code plus issuer, or by that SAC address.
-- The issuer has clawback enabled. The contract’s per-loan accounting must never assume its token balance only goes up; claims and refunds rely on the contract’s own records.
+| Network | Token | Classic asset | Get test funds |
+| --- | --- | --- | --- |
+| Mainnet | USDT0 (Tether’s USDT on Stellar) | `USDT0:GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q`; SAC `CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF` | n/a (real funds) |
+| Testnet | Circle test USDC | `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`; derive and record its SAC at deployment | USDC from [faucet.circle.com](https://faucet.circle.com) (Stellar Testnet); XLM from [Friendbot](https://friendbot.stellar.org) |
+
+- Both are classic Stellar assets with 7 decimals, so 1 token = 10,000,000 base units. Where a network-independent requirement says USDT0, it means the deployment’s configured token; the mainnet goal and deployment sections refer specifically to USDT0.
+- Never accept a token by its code alone; other issuers publish assets with the same codes. At deploy time, derive the SAC from the code plus issuer, check it matches the configured network’s expected SAC, and pass it to `init`. The mainnet SAC must match the address above; the testnet SAC must be derived from the testnet USDC code and issuer above and recorded in the deployment configuration.
+- The frontend and backend read the network (passphrase and RPC URL) and token (code, issuer and SAC) from configuration. Each deployment is pinned to one network and token, and the UI shows the configured token’s code.
+- Testnet and mainnet use separate contract deployments, accounts, databases and configuration. No transaction can switch a deployment’s token after `init`.
+- The mainnet USDT0 issuer has clawback enabled. The contract’s per-loan accounting must never assume its token balance only goes up; claims and refunds rely on the contract’s own records.
 
 ### Storage
 
@@ -83,9 +95,9 @@ Storage and state archival:
 - Loans, positions, reports, weeks and open-week lists live in persistent storage, never temporary storage. Settings live in instance storage. Loan IDs are u64, assigned from LoanCount starting at 1. Lenders(id) is a persistent Vec\<Address> of every lender in a loan; a lender is appended on their first contribution, and a lenders(id) view returns it.
 - Every function that touches a persistent entry calls `extend_ttl` on it, with the threshold and extend-to set near the network’s `max_ttl()`. Every call also extends the instance, which keeps the contract code and settings alive.
 - An entry that archives anyway (a lender who doesn’t touch a loan for months) is restored automatically when a simulated transaction includes it. Contract logic never needs a special path for archived data.
-- The contract’s own address holds all USDT0 as a Stellar Asset Contract balance, with no trustline. Lenders, the operator and the supplier are `G...` accounts and each needs a USDT0 trustline to send or receive.
-- Time comes from `env.ledger().timestamp()`. Auth is `require_auth()` on the acting address. Token moves use `token::Client` against the USDT0 SAC.
-- Amounts are `i128` (USDT0 has 7 decimals). The reward index and remainder are `i128`, scaled by `SCALE = 10^18`.
+- The contract’s own address holds the configured token as a Stellar Asset Contract balance, with no trustline. Lenders, the operator and the supplier are `G...` accounts and each needs a trustline for the configured token to send or receive.
+- Time comes from `env.ledger().timestamp()`. Auth is `require_auth()` on the acting address. Token moves use `token::Client` against the configured SAC.
+- Amounts are `i128` (both supported tokens have 7 decimals). The reward index and remainder are `i128`, scaled by `SCALE = 10^18`.
 
 ### Functions
 
@@ -94,13 +106,13 @@ Storage and state archival:
 | `init(owner, token, admins)` | owner | Callable once. Admins: 1–10 distinct addresses. |
 | `set_admins(admins)` | owner | Replaces the list; same rules as `init`. |
 | `create_loan(admin, terms) → id` | admin on list | `principal > 0`, `rate_per_kwh > 0`, `funding_deadline > now`; supplier, operator and reporter are set and none is the contract’s own address. Phase = Funding. |
-| `contribute(lender, id, amount)` | lender | Funding phase, `now ≤ funding_deadline`, `amount > 0`, `raised + amount ≤ principal`. Moves USDT0 in and adds to `contributed`. Phase becomes Funded when `raised == principal`. |
+| `contribute(lender, id, amount)` | lender | Funding phase, `now ≤ funding_deadline`, `amount > 0`, `raised + amount ≤ principal`. Moves the configured token in and adds to `contributed`. Phase becomes Funded when `raised == principal`. |
 | `refund(lender, id)` | lender | If Funding and `now > funding_deadline`, set phase to Refunding. Requires Refunding and not yet refunded. Returns `contributed`. |
 | `disburse(id)` | manager | Funded phase. Moves exactly `principal` to the supplier. Phase becomes Disbursed. |
 | `activate(id, first_day)` | manager | Disbursed phase. `first_day` is a UTC midnight. Sets `next_week` to the Monday on or before `first_day`. Phase becomes Active. |
 | `submit_report(id, day, readings)` | reporter | Active phase. `day` is a UTC midnight, `day ≥ first_day`, `day + 86400 ≤ now`. The day’s week is not yet invoiced. One report per day. readings has exactly 24 values (Wh per UTC hour); the contract stores them and their sum as wh\_total. |
 | `close_week(id, week)` | anyone | Active phase. `week == next_week` (weeks close in order). `week + 604800 + 172800 ≤ now` (48-hour grace). Sums the week’s reports, computes `due` (lifecycle rules), records the `Week`, adds it to `OpenWeeks` if `due > 0`, and advances `next_week` by 604800. |
-| `pay(operator, id, amount)` | operator | Active phase. `0 < amount ≤ total_invoiced − total_paid`. Moves USDT0 in, settles `OpenWeeks` oldest first, and credits lenders. Phase becomes Repaid when `total_paid == total_owed`. |
+| `pay(operator, id, amount)` | operator | Active phase. `0 < amount ≤ total_invoiced − total_paid`. Moves the configured token in, settles `OpenWeeks` oldest first, and credits lenders. Phase becomes Repaid when `total_paid == total_owed`. |
 | `claim(lender, id)` | lender | Active or Repaid phase. Pays `pending_scaled / SCALE` and keeps the remainder. Fails if nothing is claimable. |
 | `get_loan`, `get_position`, `claimable`, `get_report`, `get_week`, `open_weeks`, `admins` | none | Read-only views. Also bump(id), callable by anyone: it extends the TTL of that loan’s entries and the instance, and changes no other state. |
 
@@ -239,13 +251,14 @@ A React and TypeScript web app that works on mobile. It connects wallets through
 
 - Before building any transaction, check that the wallet and RPC are on the configured Stellar network (by network passphrase). If they aren’t, refuse.
 - Simulate every transaction before signing. Show contract errors as plain messages. Simulation also restores any archived entries automatically.
-- Contribute has a Max button that fills in the smaller of the wallet’s USDT0 balance and the loan’s remaining amount.
+- Contribute has a Max button that fills in the smaller of the wallet’s configured-token balance and the loan’s remaining amount.
 - Claimable amounts are read live from the contract’s `claimable` view, not from the indexer.
 - Loan lists, positions and invoices refresh every 10 seconds.
-- If a wallet lacks a USDT0 trustline, prompt the user to add it before they contribute, pay, claim or refund.
-- Create loan and Disburse check that the supplier and operator accounts exist and hold a USDT0 trustline. If either doesn’t, they block with a plain message, because a transfer to an account without a trustline fails.
-- Show amounts in USDT0 with 2 decimals and energy in kWh with 1 decimal. Charts use the 24 hourly readings stored on-chain.
-- Link each transaction to a Stellar explorer (stellar.expert).
+- If a wallet lacks a trustline for the configured token, prompt the user to add it before they contribute, pay, claim or refund.
+- Create loan and Disburse check that the supplier and operator accounts exist and hold a trustline for the configured token. If either doesn’t, they block with a plain message, because a transfer to an account without a trustline fails.
+- Show amounts with 2 decimals using the configured token’s code and energy in kWh with 1 decimal. Charts use the 24 hourly readings stored on-chain.
+- Link each transaction to a Stellar explorer (stellar.expert) for the configured network.
+- On testnet, label the network clearly and link to Circle Faucet for test USDC and Friendbot for test XLM so a new judge can fund a wallet.
 
 ## Testing and deployment
 
@@ -257,6 +270,7 @@ A React and TypeScript web app that works on mobile. It connects wallets through
 - Distribution: lenders with unequal contributions receive amounts proportional to their contribution. Total claimed never exceeds total paid. Leftover dust is at most 1 base unit per lender.
 - Invoicing: missing days count as 0; weeks close only in order and only after the grace period; the last invoice is capped so `total_invoiced` never exceeds `total_owed`; a payment spread across several open weeks settles them oldest first.
 - Time rules: misaligned days and weeks are rejected; a report for a day that hasn’t ended is rejected; a report for an invoiced week is rejected.
+- Network/token configuration: the same contract tests pass for testnet USDC and mainnet USDT0. Deployment tests verify the derived SAC for the selected code and issuer, and deployment stops before `init` if it does not match the selected network’s expected SAC.
 
 ### Backend tests
 
@@ -265,16 +279,55 @@ A React and TypeScript web app that works on mobile. It connects wallets through
 - Indexer: replaying the same events twice gives identical tables; it resumes correctly from its cursor.
 - Reporter and closer: no duplicate reports, weeks closed in order, and nothing submitted when VRM returns no data.
 
-### Deployment
+### Testnet deployment — hackathon target
 
-- Deploy the contract and run the full system on Stellar mainnet with real USDT0 in small amounts (a few dollars per loan).
-- End-to-end run on mainnet: create a loan of 5 USDT0 on demo site `209689` with a small `rate_per_kwh`. Fill it from three lender wallets, disburse to a supplier wallet, and activate it with `first_day` two weeks in the past. The reporter backfills the past days from VRM history and the closer invoices the finished weeks. The operator wallet pays, and each lender claims.
-- Ship deploy scripts, a seed script that creates test loans on the demo sites, and a README covering setup, environment variables, the deployed contract ID and how to run every test.
+- Deploy the contract and run the full system on Stellar testnet with Circle test USDC. The deploy script derives the SAC from `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`, verifies it against the testnet deployment configuration, and passes it to `init`.
+- Fund all test accounts with XLM from Friendbot and test USDC from [Circle Faucet](https://faucet.circle.com) using the Stellar Testnet option. The seed and setup instructions include creating the required USDC trustlines. No real funds are required for the hackathon demo.
+- Complete an end-to-end testnet run: create a loan of 5 USDC on demo site `209689` with a small `rate_per_kwh`; fill it from three lender wallets; disburse to a supplier wallet; and activate it with `first_day` two weeks in the past. The reporter backfills real hourly VRM history, the closer invoices finished weeks, the operator pays, and each lender claims.
+- Publish the testnet contract ID and explorer links to transaction hashes for deployment, loan creation, contributions, disbursement, activation, reports, week closing, payment and lender claims. Judges must be able to verify the complete flow on Stellar.
+- Provide a seeded, publicly accessible testnet demo when hosting is available, and include its URL in the README and submission.
+
+### Mainnet deployment — Tether and USDT0 demo
+
+- Deploy the same contract code separately on Stellar mainnet and initialise it with the verified USDT0 SAC. Run the full system with real USDT0 in small amounts (a few dollars per loan).
+- Complete an end-to-end mainnet run: create a loan of 5 USDT0 on demo site `209689` with a small `rate_per_kwh`; fill it from three lender wallets; disburse to a supplier wallet; and activate it with `first_day` two weeks in the past. The reporter backfills real VRM history, the closer invoices finished weeks, the operator pays, and each lender claims.
+- Record the mainnet contract ID and transaction hashes with mainnet explorer links. Keep this evidence clearly labelled and separate from the testnet hackathon evidence.
+
+### Deployment deliverables
+
+- Ship repeatable testnet and mainnet deploy scripts, a seed script that creates test loans on the demo sites, and a README covering setup, environment variables, deployed contract IDs and how to run every test.
+- Provide an `.env.example` containing every required variable with safe placeholder values. Configuration must make the selected network passphrase, RPC URL, token code, issuer and SAC visible and must never contain real secrets.
+
+## Hackathon submission and definition of done
+
+The hackathon submission is done only when every required item below is complete and supported by evidence a judge can check. Prioritise a working, verifiable product over claimed functionality.
+
+### Required submission checklist
+
+- [ ] **Open-source repository:** the public repository contains the full contract, backend, frontend, scripts and test source code.
+- [ ] **Clear README:** explain what the product does, who it is for and how to run it. Explicitly list any unfinished or mocked functionality; describe actual behaviour rather than presenting a polished mystery.
+- [ ] **Verifiable Stellar deployment:** include the testnet contract ID and transaction hashes covering the end-to-end flow, with explorer links judges can open.
+- [ ] **Clear run instructions:** a README section titled `How to run` contains clean-clone setup steps, prerequisites, every environment variable with no secrets, and one command that starts the demo after configuration. Include the commands for all automated tests and the live demo URL when available.
+- [ ] **Demo video:** publish and link a demo video from the README. Show the product running on Stellar testnet, the complete loan lifecycle, the resulting on-chain evidence, and any important limitations.
+
+### Scoring checklist — 100 points
+
+- [ ] **Working product — 30 points:** a judge can clone the repository, follow the README, configure safe test credentials, start the demo with one command, and reproduce the documented testnet flow. The contract, backend and frontend build successfully; automated tests pass; the UI and on-chain state agree; and the product does what the README and video say it does.
+- [ ] **Innovation — 25 points:** the README and demo explain and visibly demonstrate the Stellar-specific product: real Victron solar production becomes hourly on-chain readings, daily reports and weekly invoices, which drive repayments and proportional lender distributions without extra metering hardware or transferable loan tokens.
+- [ ] **Market fit — 25 points:** the README and demo identify the people who use each workflow and why they would use it: kiosk operators seeking equipment financing repaid from energy production, lenders funding measurable real-world activity, and suppliers receiving the disbursed principal. Explain the role of test USDC for the hackathon and USDT0 for the Tether mainnet demo.
+- [ ] **Code quality — 20 points:** another developer can understand, run, test and extend the public source using the repository documentation. Demonstrate checked contract arithmetic and explicit errors, reliable backend transaction handling and idempotent indexing, tested VRM parsing, responsive frontend behaviour, OpenAPI documentation, safe configuration and the absence of committed secrets.
+
+### Judging rules that govern completion
+
+- What actually runs counts for more than what is claimed, and only work done during the hackathon is scored.
+- Anything judges cannot confirm counts as not done. Link evidence for each claimed feature and be upfront about what is finished.
+- Ties go to the higher Working product score.
+- Any attempt to game the judging disqualifies the project.
 
 ## Out of scope
 
 - Platform fees
 - KYC and investor eligibility checks
 - Fiat on-ramps and off-ramps
-- Payment tokens other than USDT0
+- Payment tokens other than Circle test USDC on testnet and USDT0 on mainnet
 - Notifications (email, SMS, push)
