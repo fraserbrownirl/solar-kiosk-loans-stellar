@@ -1,14 +1,12 @@
 # Solar kiosk loans on Stellar — PRD
 
-Dec 17, 2026 · @Fraser Brown
-
 ## Goal
 
-Build a platform on Stellar where lenders fund solar battery-charging kiosks with USDT0 loans. Each kiosk operator repays a fixed rate per kWh of solar energy their Victron charge controller produces, billed weekly, until the principal plus a fixed return is repaid.
+Build a platform on Stellar where lenders fund solar battery-charging kiosks with USDT0 loans.
 
-- Energy production is read from the Victron VRM cloud API. No extra hardware is installed.
+Each kiosk operator repays a fixed rate per kWh of solar energy their Victron charge controller produces, billed weekly, until the principal plus a fixed return is repaid.
+- Energy production is read from the Victron VRM cloud API. No extra hardware is installed. Victron runs a public demo account.
 - Every daily kWh reading, weekly invoice, payment and lender distribution is recorded on-chain.
-- Loan positions are not transferable. There are no NFTs and no secondary market.
 - Deliverables: a Soroban smart contract, a TypeScript backend (VRM reporter, weekly billing, chain indexer, REST API), a web frontend, and an automated test suite.
 
 ## Roles
@@ -275,10 +273,8 @@ A React and TypeScript web app that works on mobile. It connects wallets through
 
 ## Out of scope
 
-- NFTs, transferable loan positions and any secondary market
 - Platform fees
 - KYC and investor eligibility checks
 - Fiat on-ramps and off-ramps
 - Payment tokens other than USDT0
 - Notifications (email, SMS, push)
-- Any hardware other than the operator’s Victron system
