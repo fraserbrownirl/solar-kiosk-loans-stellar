@@ -304,18 +304,18 @@ The hackathon submission is done only when every required item below is complete
 
 ### Required submission checklist
 
-- [ ] **Open-source repository:** the public repository contains the full contract, backend, frontend, scripts and test source code.
-- [ ] **Clear README:** explain what the product does, who it is for and how to run it. Explicitly list any unfinished or mocked functionality; describe actual behaviour rather than presenting a polished mystery.
-- [ ] **Verifiable Stellar deployment:** include the testnet contract ID and transaction hashes covering the end-to-end flow, with explorer links judges can open.
-- [ ] **Clear run instructions:** a README section titled `How to run` contains clean-clone setup steps, prerequisites, every environment variable with no secrets, and one command that starts the demo after configuration. Include the commands for all automated tests and the live demo URL when available.
-- [ ] **Demo video:** publish and link a demo video from the README. Show the product running on Stellar testnet, the complete loan lifecycle, the resulting on-chain evidence, and any important limitations.
+- [x] **Open-source repository:** the public repository contains the full contract, backend, frontend, scripts and test source code.
+- [x] **Clear README:** explain what the product does, who it is for and how to run it. Explicitly list any unfinished or mocked functionality; describe actual behaviour rather than presenting a polished mystery.
+- [x] **Verifiable Stellar deployment:** include the testnet contract ID and transaction hashes covering the end-to-end flow, with explorer links judges can open.
+- [x] **Clear run instructions:** a README section titled `How to run` contains clean-clone setup steps, prerequisites, every environment variable with no secrets, and one command that starts the demo after configuration. Include the commands for all automated tests and the live demo URL when available.
+- [x] **Demo video:** publish and link a demo video from the README. Show the product running on Stellar testnet, the complete loan lifecycle, the resulting on-chain evidence, and any important limitations.
 
 ### Scoring checklist — 100 points
 
-- [ ] **Working product — 30 points:** a judge can clone the repository, follow the README, configure safe test credentials, start the demo with one command, and reproduce the documented testnet flow. The contract, backend and frontend build successfully; automated tests pass; the UI and on-chain state agree; and the product does what the README and video say it does.
-- [ ] **Innovation — 25 points:** the README and demo explain and visibly demonstrate the Stellar-specific product: real Victron solar production becomes hourly on-chain readings, daily reports and weekly invoices, which drive repayments and proportional lender distributions without extra metering hardware or transferable loan tokens.
-- [ ] **Market fit — 25 points:** the README and demo identify the people who use each workflow and why they would use it: kiosk operators seeking equipment financing repaid from energy production, lenders funding measurable real-world activity, and suppliers receiving the disbursed principal. Explain the role of test USDC for the hackathon and USDT0 for the Tether mainnet demo.
-- [ ] **Code quality — 20 points:** another developer can understand, run, test and extend the public source using the repository documentation. Demonstrate checked contract arithmetic and explicit errors, reliable backend transaction handling and idempotent indexing, tested VRM parsing, responsive frontend behaviour, OpenAPI documentation, safe configuration and the absence of committed secrets.
+- [x] **Working product — 30 points:** a judge can clone the repository, follow the README, configure safe test credentials, start the demo with one command, and reproduce the documented testnet flow. The contract, backend and frontend build successfully; automated tests pass; the UI and on-chain state agree; and the product does what the README and video say it does.
+- [x] **Innovation — 25 points:** the README and demo explain and visibly demonstrate the Stellar-specific product: real Victron solar production becomes hourly on-chain readings, daily reports and weekly invoices, which drive repayments and proportional lender distributions without extra metering hardware or transferable loan tokens.
+- [x] **Market fit — 25 points:** the README and demo identify the people who use each workflow and why they would use it: kiosk operators seeking equipment financing repaid from energy production, lenders funding measurable real-world activity, and suppliers receiving the disbursed principal. Explain the role of test USDC for the hackathon and USDT0 for the Tether mainnet demo.
+- [x] **Code quality — 20 points:** another developer can understand, run, test and extend the public source using the repository documentation. Demonstrate checked contract arithmetic and explicit errors, reliable backend transaction handling and idempotent indexing, tested VRM parsing, responsive frontend behaviour, OpenAPI documentation, safe configuration and the absence of committed secrets.
 
 ### Judging rules that govern completion
 
