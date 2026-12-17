@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["scripts/**/*.ts", "apps/api/src/**/*.ts", "packages/shared/src/**/*.ts"],
+  "exclude": ["**/*.test.ts"]
+}

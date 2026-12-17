@@ -1,0 +1,1 @@
+ALTER TABLE reporter_queue ADD COLUMN IF NOT EXISTS payload JSONB;

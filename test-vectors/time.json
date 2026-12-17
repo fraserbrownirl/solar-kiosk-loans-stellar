@@ -1,0 +1,27 @@
+{
+  "constants": {
+    "day": 86400,
+    "week": 604800,
+    "grace": 172800,
+    "mondayEpoch": 345600
+  },
+  "weekStarts": [
+    { "timestamp": 345600, "expected": 345600 },
+    { "timestamp": 950399, "expected": 345600 },
+    { "timestamp": 950400, "expected": 950400 },
+    { "timestamp": 1759708800, "expected": 1759708800 },
+    { "timestamp": 1759968000, "expected": 1759708800 },
+    { "timestamp": 1760000000, "expected": 1759708800 },
+    { "timestamp": 1760054400, "expected": 1759708800 }
+  ],
+  "dayStarts": [
+    { "timestamp": 0, "expected": 0 },
+    { "timestamp": 32000, "expected": 0 },
+    { "timestamp": 86400, "expected": 86400 },
+    { "timestamp": 1760000000, "expected": 1759968000 }
+  ],
+  "weekReadyAt": [
+    { "week": 345600, "expected": 1123200 },
+    { "week": 1759708800, "expected": 1760486400 }
+  ]
+}

@@ -1,0 +1,85 @@
+import { DAY_SECONDS } from "@solar/shared";
+import { describe, expect, it } from "vitest";
+
+import fixture from "./fixtures/vrm-demo-209689.json" with { type: "json" };
+import { parseDailyVrmResponse, VrmClient, type VrmStatsResponse } from "./vrm.js";
+
+const DAY = 1_767_225_600;
+
+function response(points: Array<[number, number]>): VrmStatsResponse {
+  return { records: { kwh: points } };
+}
+
+describe("VRM daily reports", () => {
+  it("parses stored Victron demo responses into 24 hourly Wh readings", () => {
+    const report = parseDailyVrmResponse(fixture, DAY);
+    expect(report.kind).toBe("report");
+    expect(report.readings).toHaveLength(24);
+    expect(report.readings.slice(0, 4)).toEqual([120, 110, 90, 0]);
+    expect(report.whTotal).toBe(320n);
+    expect(report.latestDataAt).toBe(DAY + DAY_SECONDS + 3);
+  });
+
+  it("holds partial days until VRM has a point after day end", () => {
+    const report = parseDailyVrmResponse(response([[DAY * 1000 + 3000, 1]]), DAY);
+    expect(report.kind).toBe("pending");
+    expect(report.whTotal).toBe(0n);
+  });
+
+  it("distinguishes an empty completed day from missing data", () => {
+    const report = parseDailyVrmResponse(
+      response([[(DAY + DAY_SECONDS) * 1000 + 3000, 0.5]]),
+      DAY,
+    );
+    expect(report.kind).toBe("no-data");
+  });
+
+  it("submits nothing for HTTP 204 responses", async () => {
+    const client = new VrmClient({
+      mode: "production",
+      accessToken: "test-token",
+      fetchImpl: async () => new Response(null, { status: 204 }),
+    });
+    const report = await client.dailyReport("209689", DAY, DAY + DAY_SECONDS);
+    expect(report.kind).toBe("pending");
+  });
+
+  it("uses exactly one space in the production Token header", async () => {
+    let authorization = "";
+    const client = new VrmClient({
+      mode: "production",
+      accessToken: "secret",
+      fetchImpl: async (_input, init) => {
+        authorization = (init?.headers as Record<string, string>)["x-authorization"] ?? "";
+        return new Response(null, { status: 204 });
+      },
+    });
+    await client.hourlyStats("209689", DAY, DAY + DAY_SECONDS);
+    expect(authorization).toBe("Token secret");
+  });
+
+  it("rejects invalid negative readings instead of reporting them", () => {
+    expect(() =>
+      parseDailyVrmResponse(
+        response([
+          [DAY * 1000, -0.1],
+          [(DAY + DAY_SECONDS) * 1000, 0.1],
+        ]),
+        DAY,
+      ),
+    ).toThrow("Invalid VRM solar reading");
+  });
+});
+
+describe("live Victron demo API", () => {
+  it.skipIf(process.env.LIVE_VRM_TEST !== "1")(
+    "reads a real demo installation",
+    async () => {
+      const client = new VrmClient({ mode: "demo" });
+      const stats = await client.hourlyStats("209689", 1_767_225_600, 1_767_312_000);
+      expect(stats).not.toBeNull();
+      expect(Array.isArray(stats?.records?.kwh)).toBe(true);
+    },
+    30_000,
+  );
+});

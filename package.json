@@ -1,0 +1,34 @@
+{
+  "name": "solar-kiosk-loans",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build -w @solar/shared && npm run build -w @solar/api && npm run build -w @solar/web",
+    "dev": "npm run build -w @solar/shared && concurrently \"npm run dev -w @solar/api\" \"npm run dev -w @solar/web\"",
+    "test": "npm run test -w @solar/shared && npm run test -w @solar/api && npm run test -w @solar/web",
+    "typecheck": "npm run typecheck -w @solar/shared && npm run typecheck -w @solar/api && npm run typecheck -w @solar/web && npm run typecheck:scripts",
+    "typecheck:scripts": "tsc -p tsconfig.scripts.json",
+    "contract:build": "stellar contract build",
+    "contract:test": "cargo test",
+    "contract:lint": "cargo clippy --all-targets -- -D warnings",
+    "deploy": "tsx scripts/deploy.ts",
+    "accounts:setup": "tsx scripts/setup-test-accounts.ts",
+    "seed": "tsx scripts/seed.ts",
+    "e2e": "tsx scripts/e2e.ts",
+    "demo": "docker compose up --build",
+    "check": "npm run typecheck && npm test && npm run build && npm run contract:test && npm run contract:lint"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,12 @@
+.git
+node_modules
+target
+dist
+coverage
+.env
+.env.*
+!.env.example
+deployments
+test-results
+playwright-report
+*.log
