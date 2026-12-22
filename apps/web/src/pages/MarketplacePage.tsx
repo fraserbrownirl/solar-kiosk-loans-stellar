@@ -1,6 +1,7 @@
 import { formatToken, type Phase } from "@solar/shared";
 import { useState } from "react";
 
+import { SolarHero } from "../SolarHero.js";
 import { api } from "../api.js";
 import { EmptyState, LoanCard } from "../components.js";
 import { useApp } from "../context.js";
@@ -24,17 +25,11 @@ export function MarketplacePage() {
   const active = values.filter((loan) => loan.phase === "Active").length;
   return (
     <>
-      <section className="page-hero">
-        <div>
-          <p className="eyebrow">Energy-backed finance on Stellar</p>
-          <h1>Solar power for kiosks.<br />Transparent returns for lenders.</h1>
-          <p>Fund battery-charging kiosks and follow every hourly reading, weekly invoice, and repayment on-chain. Operators repay as their solar energy is produced.</p>
-        </div>
-        <div className="hero-stat">
-          <strong>{formatToken(totalPrincipal)} {config.token.code}</strong>
-          <small>across {values.length} loans · {active} producing now</small>
-        </div>
-      </section>
+      <SolarHero />
+      <div className="opportunities" id="opportunities">
+        <h2>Loan opportunities</h2>
+        {loans && <span>{formatToken(totalPrincipal)} {config.token.code} principal · {values.length} loans · {active} active</span>}
+      </div>
       <div className="filter-row" aria-label="Filter loans">
         {filters.map((item) => <button key={item.value} className={filter === item.value ? "active" : ""} onClick={() => setFilter(item.value)}>{item.label}</button>)}
       </div>
