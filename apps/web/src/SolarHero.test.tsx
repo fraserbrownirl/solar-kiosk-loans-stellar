@@ -33,3 +33,13 @@ it("shows the completed map for reduced motion and allows an explicit replay", (
   fireEvent.click(screen.getByRole("button", { name: "Replay simulation" }));
   expect(screen.getByRole("img")).toHaveAccessibleName(/4 kiosks/);
 });
+
+
+it("opens Nakuru in Google Maps satellite view at local zoom", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  render(<SolarHero />);
+  const link = screen.getByRole("link", { name: "Open Nakuru, Kenya in Google Maps satellite view" });
+  expect(link).toHaveAttribute("href", "https://www.google.com/maps/@-0.3,36.1,18z/data=!3m1!1e3");
+  expect(link).toHaveAttribute("target", "_blank");
+  expect(link).toHaveAttribute("rel", "noreferrer");
+});

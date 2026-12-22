@@ -3,13 +3,25 @@ import africa from "./africa.svg";
 import "./solar-hero.css";
 
 // Illustrative sites only. The loan API doesn't measure lights served.
-const sites = [
+interface HeroSite {
+  city: string;
+  country: string;
+  lon: number;
+  lat: number;
+  lights: number;
+  mapsUrl?: string;
+}
+
+const googleMapsUrl = (lat: number, lon: number) =>
+  `https://www.google.com/maps/@${lat},${lon},18z/data=!3m1!1e3`;
+
+const sites = ([
   { city: "Bamako", country: "Mali", lon: -8, lat: 12.6, lights: 90 },
   { city: "Kano", country: "Nigeria", lon: 8.5, lat: 12, lights: 140 },
   { city: "Dodoma", country: "Tanzania", lon: 35.7, lat: -6.2, lights: 110 },
   { city: "Lusaka", country: "Zambia", lon: 28.3, lat: -15.4, lights: 120 },
   { city: "Kumasi", country: "Ghana", lon: -1.6, lat: 6.7, lights: 120 },
-  { city: "Nakuru", country: "Kenya", lon: 36.1, lat: -0.3, lights: 160 },
+  { city: "Nakuru", country: "Kenya", lon: 36.1, lat: -0.3, lights: 160, mapsUrl: googleMapsUrl(-0.3, 36.1) },
   { city: "Gulu", country: "Uganda", lon: 32.3, lat: 2.8, lights: 80 },
   { city: "Huambo", country: "Angola", lon: 15.7, lat: -12.8, lights: 130 },
   { city: "Mekelle", country: "Ethiopia", lon: 39.5, lat: 13.5, lights: 100 },
@@ -20,7 +32,7 @@ const sites = [
   { city: "Gaborone", country: "Botswana", lon: 25.9, lat: -24.6, lights: 130 },
   { city: "Agadez", country: "Niger", lon: 8, lat: 17, lights: 100 },
   { city: "Kananga", country: "DR Congo", lon: 22.4, lat: -5.9, lights: 150 },
-].map(site => ({ ...site, x: 178 + site.lon * 5.55, y: 236 - site.lat * 5.55 }));
+] as HeroSite[]).map(site => ({ ...site, x: 178 + site.lon * 5.55, y: 236 - site.lat * 5.55 }));
 
 const initial = 4;
 const step = 4200;
@@ -57,6 +69,14 @@ function ImpactMap() {
   const labelX = left ? Math.max(44, site.x - 210) : Math.min(352, site.x + 48);
   const labelY = left ? Math.min(296, site.y + 44) : site.y - 118;
   const action = finished ? "Replay" : paused ? "Play" : "Pause";
+  const activeMarker = <g transform={`translate(${site.x} ${site.y})`}>
+    <circle r="21" fill="#ffc348" opacity=".2" />
+    <circle r="14" fill="#102e32" stroke="#50716b" strokeWidth="3" />
+    <circle r="14" fill="none" stroke="#ffbf38" strokeWidth="3" strokeLinecap="round" pathLength="100"
+      strokeDasharray={`${progress} 100`} transform="rotate(-90)" />
+    {online ? <path d="M-6 0l4 4 8-9" fill="none" stroke="#ffcd56" strokeWidth="2.5" /> :
+      <circle r="5" fill="#ffbf38" />}
+  </g>;
 
   return (
     <div className="impact-map" role="group" aria-label="Simulated solar kiosk funding">
@@ -83,22 +103,24 @@ function ImpactMap() {
             <title>{city} · {lights} lights</title>
           </g>
         ))}
-        {sites.slice(0, count).map(({ x, y, city }) => (
-          <g key={city} transform={`translate(${x} ${y})`}>
+        {sites.slice(0, count).map(site => {
+          const marker = <g key={site.city} transform={`translate(${site.x} ${site.y})`}>
             <circle r="8" fill="#ffbf38" stroke="#ffedac" />
             <circle r="3" fill="#10272d" />
-          </g>
-        ))}
+          </g>;
+          return site.mapsUrl ? <a key={site.city} href={site.mapsUrl} target="_blank" rel="noreferrer"
+            aria-label={`Open ${site.city}, ${site.country} in Google Maps satellite view`} style={{ cursor: "pointer" }}>
+            <title>{`Open ${site.city}, ${site.country} in Google Maps satellite view`}</title>
+            {marker}
+          </a> : marker;
+        })}
         {!finished && (<>
           <path d={`M${site.x} ${site.y} L${labelX + (left ? 128 : 36)} ${labelY + 36}`} stroke="#ffdb82" strokeWidth="1.5" />
-          <g transform={`translate(${site.x} ${site.y})`}>
-            <circle r="21" fill="#ffc348" opacity=".2" />
-            <circle r="14" fill="#102e32" stroke="#50716b" strokeWidth="3" />
-            <circle r="14" fill="none" stroke="#ffbf38" strokeWidth="3" strokeLinecap="round" pathLength="100"
-              strokeDasharray={`${progress} 100`} transform="rotate(-90)" />
-            {online ? <path d="M-6 0l4 4 8-9" fill="none" stroke="#ffcd56" strokeWidth="2.5" /> :
-              <circle r="5" fill="#ffbf38" />}
-          </g>
+          {site.mapsUrl ? <a href={site.mapsUrl} target="_blank" rel="noreferrer"
+            aria-label={`Open ${site.city}, ${site.country} in Google Maps satellite view`} style={{ cursor: "pointer" }}>
+            <title>{`Open ${site.city}, ${site.country} in Google Maps satellite view`}</title>
+            {activeMarker}
+          </a> : activeMarker}
           <g transform={`translate(${labelX} ${labelY})`}>
             <rect width="164" height="74" rx="12" fill="#0c272b" stroke="#738875" />
             <text x="14" y="24" fill="#fff" fontSize="14" fontWeight="700">{site.city}, {site.country}</text>
