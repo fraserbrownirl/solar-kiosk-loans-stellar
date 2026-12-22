@@ -2,42 +2,60 @@ import { useEffect, useState } from "react";
 import africa from "./africa.svg";
 import "./solar-hero.css";
 
-// Illustrative sites only. The loan API doesn't measure lights served.
+// Simulated funding at real African settlements. The loan API doesn't measure lights served.
 interface HeroSite {
   city: string;
   country: string;
   lon: number;
   lat: number;
   lights: number;
-  mapsUrl?: string;
 }
 
 const googleMapsUrl = (lat: number, lon: number) =>
-  `https://www.google.com/maps/@${lat},${lon},18z/data=!3m1!1e3`;
+  `https://www.google.com/maps/@${lat},${lon},20z/data=!3m1!1e3`;
 
 const sites = ([
-  { city: "Bamako", country: "Mali", lon: -8, lat: 12.6, lights: 90 },
-  { city: "Kano", country: "Nigeria", lon: 8.5, lat: 12, lights: 140 },
-  { city: "Dodoma", country: "Tanzania", lon: 35.7, lat: -6.2, lights: 110 },
-  { city: "Lusaka", country: "Zambia", lon: 28.3, lat: -15.4, lights: 120 },
-  { city: "Kumasi", country: "Ghana", lon: -1.6, lat: 6.7, lights: 120 },
-  { city: "Nakuru", country: "Kenya", lon: 36.1, lat: -0.3, lights: 160, mapsUrl: googleMapsUrl(-0.3, 36.1) },
-  { city: "Gulu", country: "Uganda", lon: 32.3, lat: 2.8, lights: 80 },
-  { city: "Huambo", country: "Angola", lon: 15.7, lat: -12.8, lights: 130 },
-  { city: "Mekelle", country: "Ethiopia", lon: 39.5, lat: 13.5, lights: 100 },
-  { city: "Moundou", country: "Chad", lon: 16.1, lat: 8.6, lights: 110 },
-  { city: "Kassala", country: "Sudan", lon: 36.4, lat: 15.5, lights: 150 },
-  { city: "Tete", country: "Mozambique", lon: 33.6, lat: -16.2, lights: 90 },
-  { city: "Kolda", country: "Senegal", lon: -14.9, lat: 12.9, lights: 120 },
-  { city: "Gaborone", country: "Botswana", lon: 25.9, lat: -24.6, lights: 130 },
-  { city: "Agadez", country: "Niger", lon: 8, lat: 17, lights: 100 },
-  { city: "Kananga", country: "DR Congo", lon: 22.4, lat: -5.9, lights: 150 },
-] as HeroSite[]).map(site => ({ ...site, x: 178 + site.lon * 5.55, y: 236 - site.lat * 5.55 }));
+  { city: "Songo", country: "Mali", lon: -5.8278068, lat: 14.6396111, lights: 90 },
+  { city: "Saminaka", country: "Nigeria", lon: 8.682789, lat: 10.414033, lights: 140 },
+  { city: "Mto wa Mbu", country: "Tanzania", lon: 35.8558004, lat: -3.3767101, lights: 110 },
+  { city: "Mfuwe", country: "Zambia", lon: 31.7978162, lat: -13.1106786, lights: 120 },
+  { city: "Paga", country: "Ghana", lon: -1.101674, lat: 10.970036, lights: 120 },
+  { city: "Kogelo", country: "Kenya", lon: 34.12924, lat: -0.14653, lights: 160 },
+  { city: "Buhoma", country: "Uganda", lon: 29.6140451, lat: -0.9661266, lights: 80 },
+  { city: "Cuito Cuanavale", country: "Angola", lon: 19.1727434, lat: -15.1630289, lights: 130 },
+  { city: "Dorze", country: "Ethiopia", lon: 37.5743447, lat: 6.1948568, lights: 100 },
+  { city: "Gaoui", country: "Chad", lon: 15.148682, lat: 12.17938, lights: 110 },
+  { city: "Soleb", country: "Sudan", lon: 30.3123373, lat: 20.4723466, lights: 150 },
+  { city: "Gorongosa", country: "Mozambique", lon: 34.072827, lat: -18.6792336, lights: 90 },
+  { city: "Kafountine", country: "Senegal", lon: -16.736405, lat: 12.927555, lights: 120 },
+  { city: "Khumaga", country: "Botswana", lon: 24.5104545, lat: -20.4710507, lights: 130 },
+  { city: "Balleyara", country: "Niger", lon: 2.9515071, lat: 13.7841021, lights: 100 },
+  { city: "Masisi", country: "DR Congo", lon: 28.8159812, lat: -1.3984294, lights: 150 },
+] as HeroSite[]).map(site => ({
+  ...site,
+  mapsUrl: googleMapsUrl(site.lat, site.lon),
+  x: 178 + site.lon * 5.55,
+  y: 236 - site.lat * 5.55,
+}));
 
-const initial = 4;
-const step = 4200;
-const end = (sites.length - initial) * step;
+const initial = sites.length / 2;
+const quickCount = Math.ceil((sites.length - initial) * 2 / 3);
+const durations = sites.map((_, index) => index < initial + quickCount ? 1600 : 3600);
+const end = durations.slice(initial).reduce((total, duration) => total + duration, 0);
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
+function stageAt(elapsed: number) {
+  let start = 0;
+  for (let index = initial; index < sites.length; index += 1) {
+    const duration = durations[index]!;
+    if (elapsed < start + duration || index === sites.length - 1) {
+      return { index, time: Math.max(0, Math.min(duration, elapsed - start)), duration };
+    }
+    start += duration;
+  }
+  return { index: initial, time: 0, duration: durations[initial]! };
+}
+
 
 // A reusable spiral of small lamps, rotated independently around each kiosk.
 const lamps = Array.from({ length: 58 }, (_, i) => {
@@ -58,10 +76,10 @@ function ImpactMap() {
     return () => window.clearInterval(timer);
   }, [paused, finished]);
 
-  const index = Math.min(initial + Math.floor(elapsed / step), sites.length - 1);
+  const stage = stageAt(elapsed);
+  const index = stage.index;
   const site = sites[index]!;
-  const time = finished ? step : elapsed % step;
-  const progress = Math.min(100, 35 + Math.floor(time / 40));
+  const progress = finished ? 100 : Math.min(100, 35 + Math.floor(stage.time / stage.duration * 100));
   const online = progress === 100;
   const count = index + Number(online);
   const lights = sites.slice(0, count).reduce((total, item) => total + item.lights, 0);
@@ -89,20 +107,25 @@ function ImpactMap() {
             <stop offset="1" stopColor="#ff9d13" stopOpacity="0" />
           </radialGradient>
           <g id="lamps" fill="#ffe590">{lamps}</g>
+          <mask id="land-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="560" height="460" style={{ maskType: "alpha" }}>
+            <image href={africa} width="560" height="460" />
+          </mask>
         </defs>
         <g fill="none" stroke="#9cdcc1" strokeOpacity=".13" strokeWidth=".8">
           {[213, 241, 300, 375].map(r => <circle key={r} cx="275" cy="225" r={r} />)}
         </g>
         <image href={africa} width="560" height="460" />
-        {sites.slice(0, count).map(({ x, y, city, lights }, i) => (
-          <g key={city} transform={`translate(${x} ${y}) rotate(${i * 72})`}>
-            <g className={i >= initial && !finished ? "new-light" : ""}>
-              <circle r="54" fill="url(#sunlight)" />
-              <use href="#lamps" />
+        <g id="kiosk-lights" mask="url(#land-mask)">
+          {sites.slice(0, count).map(({ x, y, city, lights }, i) => (
+            <g key={city} transform={`translate(${x} ${y}) rotate(${i * 72})`}>
+              <g className={i >= initial && !finished ? "new-light" : ""}>
+                <circle r="54" fill="url(#sunlight)" />
+                <use href="#lamps" />
+              </g>
+              <title>{city} · {lights} lights</title>
             </g>
-            <title>{city} · {lights} lights</title>
-          </g>
-        ))}
+          ))}
+        </g>
         {sites.slice(0, count).map(site => {
           const marker = <g key={site.city} transform={`translate(${site.x} ${site.y})`}>
             <circle r="8" fill="#ffbf38" stroke="#ffedac" />
@@ -130,6 +153,7 @@ function ImpactMap() {
           </g>
         </>)}
       </svg>
+      <div className="map-hint">Click any kiosk to explore its village <span aria-hidden="true">↗</span></div>
       <div className="impact-count"><span>Simulation</span><strong>{count} kiosks</strong> · {lights.toLocaleString("en-US")} lights</div>
       <button type="button" aria-label={`${action} simulation`} onClick={() => {
         if (finished) setElapsed(0);

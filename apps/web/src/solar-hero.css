@@ -77,6 +77,20 @@
   border-radius: 50%;
 }
 .impact-map button:hover { background: #ffffff22; }
+.map-hint {
+  position: absolute;
+  top: 4%;
+  right: 4%;
+  z-index: 1;
+  padding: 7px 11px;
+  border: 1px solid #738875;
+  border-radius: 20px;
+  background: #0c272bdd;
+  color: #ffce68;
+  font-size: 11px;
+  pointer-events: none;
+}
+.map-hint span { margin-left: 5px; }
 .opportunities { scroll-margin-top: 135px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }
 .opportunities h2 { margin: 0; letter-spacing: -.04em; }
 .opportunities span { font-size: 13px; color: #53676a; }
