@@ -1,0 +1,82 @@
+.energy-repayment {
+  margin: 0 0 38px;
+  scroll-margin-top: 120px;
+}
+.repayment-scene, .money-trail {
+  background: #0e2930;
+  color: #e8f0eb;
+  border-radius: 18px;
+  padding: clamp(20px, 3vw, 34px);
+}
+.repayment-scene h2, .money-trail h2, .money-group h3 { color: white; }
+.scene-heading, .money-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.scene-heading h2, .money-heading h2 { margin-bottom: 8px; font-size: clamp(21px, 2.5vw, 30px); }
+.scene-heading > div > span { color: #adcbc3; font-size: 11px; text-transform: uppercase; letter-spacing: 1.3px; }
+.scene-heading .secondary-button { background: #ffffff0c; color: white; border-color: #ffffff44; flex: 0 0 auto; }
+.scene-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 24px 0 16px; }
+.scene-metrics > div { background: #ffffff08; border: 1px solid #ffffff12; border-radius: 10px; padding: 13px 15px; }
+.scene-metrics small { display: block; color: #adcbc3; margin-bottom: 5px; }
+.scene-metrics strong { font-family: 'Manrope', sans-serif; color: #ffce68; font-size: 18px; }
+.scene-status { color: #c7dad6; font-size: 13px; min-height: 22px; }
+.repayment-scene > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.repayment-scene svg text { fill: #e8f0eb; font-size: 13px; }
+.solar-panels text, .vrm-controller text, .battery text, .kiosk-operator text, .household text { fill: #c7dad6; }
+.vrm-controller rect, .battery > rect:first-child { fill: #163d40; stroke: #9cdcc1; }
+.vrm-controller circle { fill: #f4b83f; }
+.vrm-controller path { stroke: #9cdcc1; }
+.battery .battery-level { fill: #f4b83f; opacity: .65; }
+.battery path { fill: #ffedac; }
+.kiosk-operator path, .household path { fill: none; stroke: #c7dad6; stroke-width: 2; }
+.kiosk-operator circle { fill: #f4b83f; }
+.household .home-light { stroke: #ffce68; stroke-width: 6; }
+.energy-lines path { fill: none; stroke: #f4b83f; strokeWidth: 3; strokeDasharray: 8 8; opacity: .25; }
+.energy-lines.is-active path { opacity: 1; animation: energy-dash 1s linear infinite; }
+.payment-lines path { fill: none; stroke: #55c99a; strokeWidth: 3; strokeDasharray: 8 8; opacity: .12; }
+.payment-lines.is-active path { opacity: 1; animation: energy-dash 1s linear infinite; }
+.operator-payment rect { fill: #163d40; stroke: #738875; }
+.operator-payment text { font-size: 12px; }
+.lender-share circle { fill: #163d40; stroke: #738875; }
+.lender-share.is-active circle { fill: #174c40; stroke: #55c99a; }
+.lender-share text { font-size: 11px; }
+.lender-share text:last-child { fill: #86d9b5; font-size: 10px; }
+.reporting-path { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; border-top: 1px solid #ffffff18; padding-top: 18px; color: #c7dad6; font-size: 12px; }
+.reporting-path strong { color: #ffce68; margin-right: 8px; }
+.reporting-path span { border: 1px solid #ffffff2b; border-radius: 6px; padding: 7px 10px; }
+.reporting-path b { color: #adcbc3; }
+.scene-note, .money-note { color: #adcbc3; font-size: 11px; margin: 16px 0 0; }
+.money-trail { margin-top: 20px; background: #fff; color: var(--ink); border: 1px solid var(--line); }
+.money-heading > span { color: var(--green); font-size: 11px; font-weight: 700; text-align: right; max-width: 260px; }
+.money-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 22px 0 14px; }
+.money-summary > div { background: #f4f6f2; border-radius: 8px; padding: 12px 14px; }
+.money-summary small { display: block; color: var(--muted); margin-bottom: 5px; }
+.money-summary strong { font-family: 'Manrope'; font-size: 16px; }
+.money-claims { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; color: var(--green); font-size: 13px; margin-bottom: 20px; }
+.money-claims span { color: var(--muted); margin-right: auto; }
+.money-group { border-top: 1px solid var(--line); padding: 17px 0; }
+.money-group h3 { color: var(--ink); font-size: 14px; margin-bottom: 12px; }
+.money-transactions { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 9px; }
+.money-transactions li { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 12px; }
+.money-transactions li span { color: #53676a; }
+.money-transactions a { color: var(--green); font-family: monospace; white-space: nowrap; }
+.money-reports summary { cursor: pointer; font-family: 'Manrope'; font-weight: 700; font-size: 14px; }
+.money-reports summary span { float: right; color: var(--muted); font-family: 'DM Sans'; font-size: 11px; font-weight: 400; }
+.money-reports .money-transactions { margin-top: 15px; }
+@keyframes energy-dash { to { stroke-dashoffset: -16; } }
+@media (prefers-reduced-motion: reduce) { .energy-lines.is-active path, .payment-lines.is-active path { animation: none; } }
+@media (max-width: 768px) {
+  .scene-metrics, .money-summary { grid-template-columns: repeat(2, 1fr); }
+  .money-heading { flex-direction: column; }
+  .money-heading > span { text-align: left; max-width: none; }
+}
+@media (max-width: 520px) {
+  .repayment-scene, .money-trail { padding: 18px 14px; }
+  .scene-heading { align-items: flex-start; }
+  .scene-heading h2 { font-size: 20px; }
+  .scene-metrics { gap: 8px; }
+  .scene-metrics > div { padding: 10px; }
+  .scene-metrics strong { font-size: 14px; }
+  .repayment-scene > svg { min-width: 620px; }
+  .repayment-scene { overflow-x: auto; }
+  .scene-heading, .scene-metrics, .scene-status, .reporting-path, .scene-note { min-width: 0; }
+  .money-transactions li { align-items: flex-start; flex-direction: column; gap: 4px; }
+}

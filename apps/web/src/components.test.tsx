@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { EnergyChart } from "./components.js";
+import { KioskIllustration } from "./KioskIllustration.js";
 
 describe("on-chain energy chart", () => {
   it("plots 24 hourly readings and the daily total", () => {
@@ -16,5 +17,18 @@ describe("on-chain energy chart", () => {
     expect(screen.getByRole("img")).toBeInTheDocument();
     expect(screen.getByText("27.6")).toBeInTheDocument();
     expect(screen.getByText("00:00 UTC")).toBeInTheDocument();
+  });
+});
+
+
+describe("report and kiosk fallbacks", () => {
+  it("states explicitly when a loan has no daily VRM reports", () => {
+    render(<EnergyChart />);
+    expect(screen.getByText("No daily VRM reports have been submitted for this loan yet.")).toBeInTheDocument();
+  });
+
+  it("uses the kiosk illustration without replacing supplied photos", () => {
+    render(<KioskIllustration />);
+    expect(screen.getByRole("img", { name: "Solar kiosk with panels and rechargeable batteries" })).toBeInTheDocument();
   });
 });

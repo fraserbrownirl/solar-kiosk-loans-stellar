@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { EnergyInvoice } from "./EnergyInvoice.js";
 import africa from "./africa.svg";
 import "./solar-hero.css";
 
@@ -168,14 +169,18 @@ function ImpactMap() {
   );
 }
 
-export function SolarHero() {
+export function SolarHero({ code = "USDC", onShowHow, showHow = false }: { code?: string; onShowHow?: () => void; showHow?: boolean }) {
   return (
     <section className="solar-hero">
       <div className="solar-copy">
         <p className="eyebrow">Solar lending on Stellar</p>
         <h1>Fund solar kiosks.<br /><span>Light up Africa.</span></h1>
-        <p>Fund local kiosks that charge solar lanterns. Track energy production and earn a return as operators repay their loans.</p>
-        <a href="#opportunities">Explore loans <span aria-hidden="true">↓</span></a>
+        <p>Help a local operator bring electricity to homes with rechargeable batteries. Solar production sets the weekly bill. When the operator pays, you can claim your share.</p>
+        <EnergyInvoice code={code} />
+        <div className="hero-actions">
+          <a href="#opportunities">Explore loans <span aria-hidden="true">↓</span></a>
+          <button type="button" className="how-it-works-button" aria-expanded={showHow} aria-controls="energy-repayment" onClick={onShowHow}>See how it works</button>
+        </div>
       </div>
       <ImpactMap />
     </section>

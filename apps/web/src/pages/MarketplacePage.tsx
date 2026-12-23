@@ -2,10 +2,12 @@ import { formatToken, type Phase } from "@solar/shared";
 import { useState } from "react";
 
 import { SolarHero } from "../SolarHero.js";
+import { EnergyRepayment } from "../EnergyRepayment.js";
 import { api } from "../api.js";
 import { EmptyState, LoanCard } from "../components.js";
 import { useApp } from "../context.js";
 import { useRefresh } from "../hooks.js";
+import keynoteStill from "../kiosk-keynote.jpg";
 
 const filters: Array<{ label: string; value: Phase | "All" }> = [
   { label: "All loans", value: "All" },
@@ -18,6 +20,7 @@ export function MarketplacePage() {
   const { config } = useApp();
   const { value: loans, loading, error } = useRefresh(api.loans, []);
   const [filter, setFilter] = useState<Phase | "All">("All");
+  const [showHow, setShowHow] = useState(false);
   if (!config) return <div className="loading">Loading deployment configuration…</div>;
   const values = loans ?? [];
   const visible = filter === "All" ? values : values.filter((loan) => loan.phase === filter);
@@ -25,7 +28,31 @@ export function MarketplacePage() {
   const active = values.filter((loan) => loan.phase === "Active").length;
   return (
     <>
-      <SolarHero />
+      <SolarHero code={config.token.code} onShowHow={() => setShowHow((current) => !current)} showHow={showHow} />
+      {showHow && <EnergyRepayment code={config.token.code} />}
+      <section className="kiosk-story" aria-label="Solar kiosk keynote">
+        <span className="story-preview">
+          <img src={keynoteStill} alt="" width="480" height="250" />
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="18" fill="var(--solar)" />
+            <path d="M14 10.5v15L26 18z" fill="var(--ink)" />
+          </svg>
+        </span>
+        <span className="story-copy">
+          <span className="eyebrow">Tether · Plan ₿ Forum 2026</span>
+          <strong>How a family takes solar power home</strong>
+          <span>Paolo Ardoino explains how a monthly battery-swap subscription can bring light and phone charging to homes beyond the grid.</span>
+          <small>Light Up Africa has no affiliation with Tether, Paolo Ardoino or the kiosk project he describes.</small>
+        </span>
+        <div className="story-links">
+          <a className="story-watch" href="https://www.youtube.com/watch?v=kYogpV-XFdA&t=1033s" target="_blank" rel="noreferrer">
+            Watch on YouTube <span aria-hidden="true">↗</span>
+          </a>
+          <a className="story-source" href="https://x.com/paoloardoino/status/2115151361029611596" target="_blank" rel="noreferrer">
+            Source · Paolo Ardoino on X <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
       <div className="opportunities" id="opportunities">
         <h2>Loan opportunities</h2>
         {loans && <span>{formatToken(totalPrincipal)} {config.token.code} principal · {values.length} loans · {active} active</span>}

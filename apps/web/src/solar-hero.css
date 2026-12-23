@@ -44,7 +44,7 @@
   margin-bottom: 20px;
 }
 .solar-copy h1 span { color: #ffc34c; }
-.solar-copy p:not(.eyebrow) { color: #c7dad6; line-height: 1.65; max-width: 410px; margin-bottom: 28px; }
+.solar-copy p:not(.eyebrow) { color: #c7dad6; line-height: 1.65; max-width: 410px; margin-bottom: 18px; }
 .solar-copy a {
   display: inline-flex;
   gap: 24px;
@@ -57,6 +57,17 @@
   border-radius: 9px;
 }
 .solar-copy a:hover { background: #ffd276; }
+.hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.how-it-works-button {
+  border: 1px solid #ffce6866;
+  border-radius: 9px;
+  background: transparent;
+  color: #ffce68;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.how-it-works-button:hover, .how-it-works-button[aria-expanded="true"] { background: #ffffff10; }
 .solar-copy a span { font-size: 21px; line-height: 1; }
 .impact-map { position: relative; font-variant-numeric: tabular-nums; }
 .impact-map > svg { display: block; width: 100%; overflow: visible; }
@@ -110,4 +121,43 @@
   .impact-map { padding-bottom: 48px; }
   .impact-map > svg { width: 112%; margin-left: -6%; }
   .impact-map text { font-size: 15px; }
+}
+
+.kiosk-story {
+  position: relative;
+  display: grid;
+  grid-template-columns: 152px 1fr auto;
+  gap: 22px;
+  align-items: center;
+  margin-bottom: 30px;
+  padding: 0 0 22px;
+  border-bottom: 1px solid var(--line);
+}
+.solar-hero + .kiosk-story { margin-top: -12px; }
+.story-preview { display: grid; place-items: center; }
+.story-preview > * { grid-area: 1 / 1; }
+.story-preview img { width: 100%; height: auto; border-radius: 10px; }
+.story-preview svg { width: 34px; box-shadow: 0 2px 14px #10272d66; border-radius: 50%; }
+.story-copy { display: grid; gap: 4px; font-size: 14px; line-height: 1.45; color: #465f60; }
+.story-copy .eyebrow { margin: 0; }
+.story-copy small { color: #526967; font-size: 12px; }
+.story-copy strong { color: var(--ink); font: 800 18px/1.25 Manrope, sans-serif; letter-spacing: -.03em; }
+.story-watch { color: var(--green); font-size: 13px; font-weight: 700; }
+.story-links { display: grid; justify-items: start; gap: 10px; }
+.story-watch::after { content: ""; position: absolute; inset: 0 0 22px; }
+.story-source { position: relative; color: #465f60; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.story-links a:is(:hover, :focus-visible) { color: var(--green); text-decoration: underline; }
+@media (max-width: 840px) {
+  .kiosk-story { grid-template-columns: 28% 1fr; gap: 6px 16px; }
+  .solar-hero + .kiosk-story { margin-top: 0; }
+  .story-links { grid-column: 2; }
+  .story-preview { grid-row: span 2; }
+  .story-preview img { height: 100%; object-fit: cover; }
+}
+@media (max-width: 540px) {
+  .kiosk-story { grid-template-columns: 84px 1fr; gap: 10px 12px; }
+  .story-copy { display: contents; }
+  .story-copy .eyebrow { align-self: end; font-size: 9px; letter-spacing: 1px; }
+  .story-copy strong { align-self: start; font-size: 16px; }
+  .story-copy > span:not(.eyebrow), .story-copy small, .story-links { grid-column: 1 / -1; }
 }

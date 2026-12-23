@@ -2,6 +2,7 @@ import { formatKwh, formatToken, parseToken, percentage, tokenInputValue } from 
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 
+import { EnergyInvoice, invoiceAmount } from "../EnergyInvoice.js";
 import { api } from "../api.js";
 import { Amount, EnergyChart, PhaseBadge, Progress, shortAddress, TransactionLink } from "../components.js";
 import { signTransaction, useApp, walletSession } from "../context.js";
@@ -23,6 +24,7 @@ export function LoanPage() {
   if (loading && !value) return <div className="loading">Loading loan from Stellar…</div>;
   if (!value) return <div className="form-error">{error || "Loan not found"}</div>;
   const [loan, reports, weeks] = value;
+  const latestReport = reports[0];
   const code = config.token.code;
   const remaining = BigInt(loan.terms.principal) - BigInt(loan.raised);
   const fundingOpen = loan.phase === "Funding";
@@ -70,19 +72,36 @@ export function LoanPage() {
         </div>
         <PhaseBadge phase={loan.phase} />
       </div>
+      {error && <div className="form-error">The latest refresh failed: {error}</div>}
       <div className="detail-stat-grid">
         <div className="detail-stat"><small>Principal</small><Amount value={loan.terms.principal} code={code} /></div>
         <div className="detail-stat"><small>Fixed return</small><strong>{(loan.terms.return_bps / 100).toFixed(2)}%</strong></div>
-        <div className="detail-stat"><small>Rate per kWh</small><Amount value={loan.terms.rate_per_kwh} code={code} /></div>
+        <div className="detail-stat"><small>Repayment per kWh</small><Amount value={loan.terms.rate_per_kwh} code={code} /></div>
         <div className="detail-stat"><small>Arrears</small><Amount value={loan.arrears} code={code} /></div>
       </div>
-      <div className="two-column">
+      <div className="two-column loan-details">
         <div className="stack">
-          <section className="panel"><EnergyChart report={reports[0]} /></section>
+          <section className="panel">
+            <h2>How solar production sets the bill</h2>
+            <div className="invoice-explainer">
+              {(weeks.length > 0 || loan.phase === "Funding" || loan.phase === "Active") &&
+                <EnergyInvoice key={loan.id} code={code} loan={loan} week={weeks.at(-1)} />}
+              <p>The smart contract multiplies the week’s reported solar output by the fixed rate per kWh. The bill depends on energy generated, even if the kiosk makes no sales. Total invoices stop at {invoiceAmount(loan.total_owed)} {code}, including the fixed return.</p>
+            </div>
+            {latestReport && <div className="report-provenance">
+              <div><small>VRM installation</small><strong className="code">{loan.vrm_site_id || "Not recorded for this loan"}</strong></div>
+              <div><small>Latest reported UTC day</small><strong>{new Date(latestReport.day * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</strong></div>
+              <div><small>Submitted on Stellar (UTC)</small><strong>{new Date(latestReport.submitted_at * 1000).toLocaleString(undefined, { timeZone: "UTC" })} UTC</strong></div>
+              <div><small>Daily report transaction</small><TransactionLink hash={latestReport.tx_hash} explorerUrl={config.explorerUrl} /></div>
+            </div>}
+            <p className="report-caption">Latest historical daily report · 24 hourly UTC readings</p>
+            <EnergyChart report={latestReport} />
+          </section>
           <section className="panel">
             <div className="panel-heading"><h2>Weekly invoices</h2><span className="muted">{weeks.length} weeks</span></div>
+            <p className="muted">Weekly totals are calculated from the daily reports above.</p>
             {weeks.length ? <div style={{ overflowX: "auto" }}><table className="data-table"><thead><tr><th>Week starting</th><th>Energy</th><th>Due</th><th>Paid</th><th>Outstanding</th><th>Tx</th></tr></thead><tbody>
-              {weeks.map((week) => <tr key={week.week}><td>{new Date(week.week * 1000).toLocaleDateString(undefined, { timeZone: "UTC" })}</td><td>{formatKwh(week.wh_total)} kWh</td><td>{formatToken(week.due)}</td><td>{formatToken(week.paid)}</td><td>{formatToken(week.outstanding)} {code}</td><td><TransactionLink hash={week.tx_hash} explorerUrl={config.explorerUrl} /></td></tr>)}
+              {weeks.map((week) => <tr key={week.week}><td>{new Date(week.week * 1000).toLocaleDateString(undefined, { timeZone: "UTC" })}</td><td>{formatKwh(week.wh_total, 3)} kWh</td><td>{invoiceAmount(week.due)}</td><td>{invoiceAmount(week.paid)}</td><td>{invoiceAmount(week.outstanding)} {code}</td><td><TransactionLink hash={week.tx_hash} explorerUrl={config.explorerUrl} /></td></tr>)}
             </tbody></table></div> : <div className="chart-empty">No weeks have been invoiced yet.</div>}
           </section>
           <section className="panel">
@@ -93,9 +112,17 @@ export function LoanPage() {
               <div><dt>Supplier</dt><dd className="code">{shortAddress(loan.terms.supplier)}</dd></div>
               <div><dt>Operator</dt><dd className="code">{shortAddress(loan.terms.operator)}</dd></div>
               <div className="wide"><dt>Charging kit</dt><dd>{loan.kit_description || "Victron-monitored solar battery-charging kit"}</dd></div>
-              <div className="wide"><dt>Victron VRM site</dt><dd className="code">{loan.vrm_site_id}</dd></div>
+              <div className="wide"><dt>Victron VRM site</dt><dd className="code">{loan.vrm_site_id || "Not recorded for this loan"}</dd></div>
             </dl>
           </section>
+          <details className="panel monthly-economics">
+            <summary>Illustrative monthly economics</summary>
+            <p>Hypothetical assumptions only. These figures are excluded from all loan calculations.</p>
+            <div><span>100 households × $4</span><strong>$400 revenue</strong></div>
+            <div><span>Operating costs</span><strong>− $150</strong></div>
+            <div><span>Assumed loan payment</span><strong>− $100</strong></div>
+            <div className="economics-total"><span>Remaining</span><strong>$150</strong></div>
+          </details>
         </div>
         <div className="stack">
           <section className="panel">
@@ -112,7 +139,8 @@ export function LoanPage() {
           {refundAvailable && walletAddress && <section className="panel"><h2>Funding did not complete</h2><p className="muted">Withdraw exactly what you contributed.</p><button className="danger-button full-button" disabled={pending !== ""} onClick={() => void refund()}>{pending === "refund" ? "Refunding…" : "Claim refund"}</button></section>}
           <section className="panel">
             <h3>Built for verification</h3>
-            <p className="muted">Hourly Victron readings are submitted daily. Weekly invoices settle in payment order, oldest first.</p>
+            <p className="muted">The kiosk’s Victron controller measures solar production. Our reporting service reads hourly figures from Victron VRM and signs a daily report on Stellar.</p>
+            <p className="muted">The operator must pay each invoice. Payments cover the oldest bills first. Lenders can then claim a share proportional to their contribution.</p>
             <a href={`${config.explorerUrl}/contract/${config.contractId}`} target="_blank" rel="noreferrer" className="tx-link">Inspect contract ↗</a>
           </section>
           {actionError && <div className="form-error" role="alert">{actionError}</div>}

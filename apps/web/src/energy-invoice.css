@@ -1,0 +1,60 @@
+.energy-invoice {
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: #425f5c;
+}
+.invoice-caption { font-weight: 600; }
+.invoice-flow {
+  display: grid;
+  grid-template-columns: 1fr 16% 1fr;
+  gap: 5%;
+  align-items: center;
+  margin-top: 10px;
+}
+.invoice-flow svg { width: 100%; color: var(--green); }
+.invoice-flow > :last-child { text-align: right; }
+.invoice-flow small { font-size: 12px; }
+.invoice-flow strong {
+  display: block;
+  font: 800 clamp(17px, 2vw, 23px)/1.4 Manrope, sans-serif;
+  letter-spacing: -.035em;
+  color: var(--ink);
+}
+.invoice-flow > :last-child strong { color: var(--green); }
+.energy-invoice input {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 4px 0 0;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+.solar-copy .energy-invoice {
+  max-width: 410px;
+  margin: 0 0 16px;
+  padding-top: 14px;
+  border-top: 1px solid #ffffff30;
+  color: #c7dad6;
+}
+.solar-copy .invoice-flow strong { color: #ffce68; }
+.solar-copy .invoice-flow > :last-child strong { color: #82e5bb; }
+.solar-copy .invoice-flow svg { color: #82e5bb; }
+.solar-copy input { accent-color: var(--solar); }
+.invoice-payment { margin-top: 12px; }
+.invoice-explainer {
+  margin-bottom: 20px;
+  padding: 16px;
+  background: #f0f7f3;
+  border-radius: 10px;
+}
+.invoice-explainer p { color: #365653; font-size: 13px; line-height: 1.55; margin: 12px 0 0; }
+@media (max-width: 480px) {
+  .invoice-flow { grid-template-columns: 1fr 9% 1fr; gap: 3%; }
+  .invoice-flow small { font-size: 11px; }
+}
+.loan-details > .stack,
+.loan-details .panel,
+.loan-details .input-action input { min-width: 0; }
+.loan-details .panel-heading { flex-wrap: wrap; }

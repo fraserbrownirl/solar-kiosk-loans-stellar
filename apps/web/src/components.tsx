@@ -1,8 +1,12 @@
 import { formatKwh, formatToken, percentage, type LoanView, type Phase, type ReportView } from "@solar/shared";
 import { Link } from "react-router-dom";
 
+import { invoiceAmount } from "./EnergyInvoice.js";
+import { satelliteMapUrl } from "./geo.js";
+import { KioskIllustration } from "./KioskIllustration.js";
+
 export function Amount({ value, code, className = "" }: { value: string; code: string; className?: string }) {
-  return <span className={`amount ${className}`}>{formatToken(value)} <small>{code}</small></span>;
+  return <span className={`amount ${className}`}>{invoiceAmount(value)} <small>{code}</small></span>;
 }
 
 export function PhaseBadge({ phase }: { phase: Phase }) {
@@ -23,37 +27,42 @@ export function Progress({ value, label, tone = "solar" }: { value: number; labe
 
 export function LoanCard({ loan, tokenCode }: { loan: LoanView; tokenCode: string }) {
   const funded = percentage(loan.raised, loan.terms.principal);
+  const mapsUrl = satelliteMapUrl(loan.latitude, loan.longitude);
   return (
-    <Link to={`/loans/${loan.id}`} className="loan-card">
-      <div className="loan-photo" style={loan.photo_url ? { backgroundImage: `url(${loan.photo_url})` } : undefined}>
-        {!loan.photo_url && <span className="photo-sun">SOLAR</span>}
-        <PhaseBadge phase={loan.phase} />
-        <span className="loan-location">{loan.town && loan.country ? `${loan.town}, ${loan.country}` : "Solar charging kiosk"}</span>
-      </div>
-      <div className="loan-card-body">
-        <div className="loan-card-heading">
-          <div>
-            <p className="eyebrow">Loan #{loan.id}</p>
-            <h3>{loan.display_name || `Solar kiosk #${loan.id}`}</h3>
+    <article className="loan-card-wrap">
+      <Link to={`/loans/${loan.id}`} className="loan-card">
+        <div className="loan-photo" style={loan.photo_url ? { backgroundImage: `url(${loan.photo_url})` } : undefined}>
+          {!loan.photo_url && <KioskIllustration />}
+          <PhaseBadge phase={loan.phase} />
+          <span className="loan-location">{loan.town && loan.country ? `${loan.town}, ${loan.country}` : "Solar charging kiosk"}</span>
+        </div>
+        <div className="loan-card-body">
+          <div className="loan-card-heading">
+            <div>
+              <p className="eyebrow">Loan #{loan.id}</p>
+              <h3>{loan.display_name || `Solar kiosk #${loan.id}`}</h3>
+            </div>
+            <span className="return-pill">{(loan.terms.return_bps / 100).toFixed(0)}% return</span>
           </div>
-          <span className="return-pill">{(loan.terms.return_bps / 100).toFixed(0)}% return</span>
+          <div className="loan-numbers">
+            <div><small>Raising</small><Amount value={loan.terms.principal} code={tokenCode} /></div>
+            <div><small>Repayment rate</small><Amount value={loan.terms.rate_per_kwh} code={`${tokenCode}/kWh`} /></div>
+          </div>
+          <Progress value={funded} label={`${formatToken(loan.raised)} ${tokenCode} funded`} />
+          <div className="loan-card-footer">
+            <span>{loan.operator_name || "Local operator"}</span>
+            <span>{loan.phase === "Funding" ? `Closes ${new Date(loan.terms.funding_deadline * 1000).toLocaleDateString()}` : "View energy data →"}</span>
+          </div>
         </div>
-        <div className="loan-numbers">
-          <div><small>Raising</small><Amount value={loan.terms.principal} code={tokenCode} /></div>
-          <div><small>Energy rate</small><Amount value={loan.terms.rate_per_kwh} code={`${tokenCode}/kWh`} /></div>
-        </div>
-        <Progress value={funded} label={`${formatToken(loan.raised)} ${tokenCode} funded`} />
-        <div className="loan-card-footer">
-          <span>{loan.operator_name || "Local operator"}</span>
-          <span>{loan.phase === "Funding" ? `Closes ${new Date(loan.terms.funding_deadline * 1000).toLocaleDateString()}` : "View energy data →"}</span>
-        </div>
-      </div>
-    </Link>
+      </Link>
+      {mapsUrl && <a className="loan-map-link" href={mapsUrl} target="_blank" rel="noreferrer"
+        aria-label={`Open ${loan.display_name || `loan ${loan.id}`} in Google Maps satellite view`}>Satellite location ↗</a>}
+    </article>
   );
 }
 
 export function EnergyChart({ report }: { report?: ReportView | undefined }) {
-  if (!report) return <div className="chart-empty">Daily reports will appear after the first complete UTC day.</div>;
+  if (!report) return <div className="chart-empty">No daily VRM reports have been submitted for this loan yet.</div>;
   const values = report.readings;
   const max = Math.max(...values, 1);
   const points = values.map((value, hour) => `${(hour / 23) * 720},${180 - (value / max) * 150}`).join(" ");
