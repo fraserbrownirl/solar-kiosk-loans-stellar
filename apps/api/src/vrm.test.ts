@@ -69,6 +69,51 @@ describe("VRM daily reports", () => {
       ),
     ).toThrow("Invalid VRM solar reading");
   });
+
+  it("accumulates duplicate readings in the same UTC hour instead of overwriting", () => {
+    const report = parseDailyVrmResponse(
+      response([
+        [DAY * 1000 + 1000, 1.2],
+        [DAY * 1000 + 1_800_000, 0.3],
+        [(DAY + DAY_SECONDS) * 1000, 0.1],
+      ]),
+      DAY,
+    );
+    expect(report.kind).toBe("report");
+    expect(report.readings[0]).toBe(1500);
+    expect(report.whTotal).toBe(1500n);
+  });
+
+  it("rejects non-finite VRM timestamps", () => {
+    expect(() =>
+      parseDailyVrmResponse(
+        response([
+          [Number.NaN, 1.0],
+          [(DAY + DAY_SECONDS) * 1000, 0.1],
+        ]),
+        DAY,
+      ),
+    ).toThrow("Invalid VRM timestamp");
+  });
+
+  it("bounds the in-memory energyCache size", async () => {
+    let calls = 0;
+    const client = new VrmClient({
+      mode: "production",
+      accessToken: "test-token",
+      fetchImpl: async () => {
+        calls += 1;
+        return new Response(JSON.stringify({ records: { kwh: [] } }), { status: 200 });
+      },
+    });
+    for (let i = 0; i < 260; i += 1) {
+      await client.energy("209689", DAY + i, DAY + i + 3600);
+    }
+    expect(calls).toBe(260);
+    // Oldest entry (i=0) should have been evicted once cache exceeded 256 entries
+    await client.energy("209689", DAY, DAY + 3600);
+    expect(calls).toBe(261);
+  });
 });
 
 describe("live Victron demo API", () => {

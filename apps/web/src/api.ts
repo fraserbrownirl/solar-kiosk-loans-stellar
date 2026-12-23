@@ -12,19 +12,19 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 
 export const api = {
   loans: () => request<LoanView[]>("/loans"),
-  loan: (id: string) => request<LoanView>(`/loans/${id}`),
-  reports: (id: string) => request<ReportView[]>(`/loans/${id}/reports`),
-  weeks: (id: string) => request<WeekView[]>(`/loans/${id}/weeks`),
-  positions: (address: string) => request<PositionView[]>(`/lenders/${address}/positions`),
-  operatorLoans: (address: string) => request<Array<LoanView & { open_invoices: WeekView[] }>>(`/operators/${address}/loans`),
+  loan: (id: string) => request<LoanView>(`/loans/${encodeURIComponent(id)}`),
+  reports: (id: string) => request<ReportView[]>(`/loans/${encodeURIComponent(id)}/reports`),
+  weeks: (id: string) => request<WeekView[]>(`/loans/${encodeURIComponent(id)}/weeks`),
+  positions: (address: string) => request<PositionView[]>(`/lenders/${encodeURIComponent(address)}/positions`),
+  operatorLoans: (address: string) => request<Array<LoanView & { open_invoices: WeekView[] }>>(`/operators/${encodeURIComponent(address)}/loans`),
   reporter: (token: string) => request<ReporterStatus>("/admin/reporter", { headers: { authorization: `Bearer ${token}` } }),
-  saveMetadata: (token: string, id: string, metadata: LoanMetadataInput) => request<LoanView>(`/admin/loans/${id}/metadata`, {
+  saveMetadata: (token: string, id: string, metadata: LoanMetadataInput) => request<LoanView>(`/admin/loans/${encodeURIComponent(id)}/metadata`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}` },
     body: JSON.stringify(metadata),
   }),
-  checkVrm: (token: string, siteId: string) => request<{ accessible: boolean }>(`/admin/vrm/${siteId}`, { headers: { authorization: `Bearer ${token}` } }),
-  queueReport: (token: string, id: string, day: number) => request<{ status: string }>(`/admin/loans/${id}/reports/${day}`, {
+  checkVrm: (token: string, siteId: string) => request<{ accessible: boolean }>(`/admin/vrm/${encodeURIComponent(siteId)}`, { headers: { authorization: `Bearer ${token}` } }),
+  queueReport: (token: string, id: string, day: number) => request<{ status: string }>(`/admin/loans/${encodeURIComponent(id)}/reports/${encodeURIComponent(String(day))}`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}` },
   }),

@@ -86,7 +86,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify({ id: challenge.id, wallet: address, signature: signedMessage }),
     });
     setAdminToken(token);
-    const payload = JSON.parse(atob(token.split(".")[1] ?? "")) as { exp?: number };
+    if (expiryTimer.current) window.clearTimeout(expiryTimer.current);
+    const segment = token.split(".")[1] ?? "";
+    const base64 = segment.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(segment.length / 4) * 4, "=");
+    const payload = JSON.parse(atob(base64)) as { exp?: number };
     if (payload.exp) {
       expiryTimer.current = window.setTimeout(adminSignOut, Math.max(0, payload.exp * 1000 - Date.now()));
     }

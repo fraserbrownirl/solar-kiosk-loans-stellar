@@ -2,15 +2,15 @@ services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: solar
-      POSTGRES_PASSWORD: solar
-      POSTGRES_DB: solar
+      POSTGRES_USER: ${POSTGRES_USER:-solar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-solar}
+      POSTGRES_DB: ${POSTGRES_DB:-solar}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - solar-postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U solar -d solar"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-solar} -d ${POSTGRES_DB:-solar}"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -23,7 +23,7 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: postgres://solar:solar@db:5432/solar
+      DATABASE_URL: ${DATABASE_URL:-postgres://solar:solar@db:5432/solar}
       STELLAR_NETWORK: ${STELLAR_NETWORK:-testnet}
       STELLAR_RPC_URL: ${STELLAR_RPC_URL:-https://soroban-testnet.stellar.org}
       STELLAR_NETWORK_PASSPHRASE: ${STELLAR_NETWORK_PASSPHRASE:-Test SDF Network ; September 2015}

@@ -25,14 +25,26 @@ export function Progress({ value, label, tone = "solar" }: { value: number; labe
   );
 }
 
+export function safePhotoUrl(raw: string): string | null {
+  if (!raw || /[\s"'()\\<>]/.test(raw)) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
 export function LoanCard({ loan, tokenCode }: { loan: LoanView; tokenCode: string }) {
   const funded = percentage(loan.raised, loan.terms.principal);
   const mapsUrl = satelliteMapUrl(loan.latitude, loan.longitude);
+  const photoUrl = safePhotoUrl(loan.photo_url);
   return (
     <article className="loan-card-wrap">
       <Link to={`/loans/${loan.id}`} className="loan-card">
-        <div className="loan-photo" style={loan.photo_url ? { backgroundImage: `url(${loan.photo_url})` } : undefined}>
-          {!loan.photo_url && <KioskIllustration />}
+        <div className="loan-photo" style={photoUrl ? { backgroundImage: `url("${photoUrl}")` } : undefined}>
+          {!photoUrl && <KioskIllustration />}
           <PhaseBadge phase={loan.phase} />
           <span className="loan-location">{loan.town && loan.country ? `${loan.town}, ${loan.country}` : "Solar charging kiosk"}</span>
         </div>

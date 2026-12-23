@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { EnergyChart } from "./components.js";
+import { EnergyChart, safePhotoUrl } from "./components.js";
 import { KioskIllustration } from "./KioskIllustration.js";
 
 describe("on-chain energy chart", () => {
@@ -30,5 +30,13 @@ describe("report and kiosk fallbacks", () => {
   it("uses the kiosk illustration without replacing supplied photos", () => {
     render(<KioskIllustration />);
     expect(screen.getByRole("img", { name: "Solar kiosk with panels and rechargeable batteries" })).toBeInTheDocument();
+  });
+
+  it("rejects unsafe photo_url values and preserves valid https URLs", () => {
+    expect(safePhotoUrl("https://cdn.example.org/kiosk.jpg")).toBe("https://cdn.example.org/kiosk.jpg");
+    expect(safePhotoUrl("javascript:alert(1)")).toBeNull();
+    expect(safePhotoUrl("data:image/svg+xml,<svg/>")).toBeNull();
+    expect(safePhotoUrl("https://cdn.example.org/a.jpg),url(https://evil.example/track")).toBeNull();
+    expect(safePhotoUrl("")).toBeNull();
   });
 });

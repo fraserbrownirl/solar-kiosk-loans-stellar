@@ -14,18 +14,29 @@ export interface DailyVrmReport {
   latestDataAt: number | null;
 }
 
+const MAX_ENERGY_CACHE_ENTRIES = 256;
+const MAX_U32_WH = 4_294_967_295;
+
 export function parseDailyVrmResponse(
   response: VrmStatsResponse | null,
   day: number,
 ): DailyVrmReport {
   const points = response?.records?.kwh ?? [];
-  const timestamps = points.map(([timestamp]) => Math.floor(timestamp / 1000));
-  const latestDataAt = timestamps.length ? Math.max(...timestamps) : null;
-  const complete = timestamps.some((timestamp) => timestamp >= day + DAY_SECONDS);
-  const withinDay = points.filter(([timestamp]) => {
+  let latestDataAt: number | null = null;
+  let complete = false;
+  const withinDay: Array<[number, number]> = [];
+  for (const point of points) {
+    const [timestamp, kwh] = point;
+    if (!Number.isFinite(timestamp)) {
+      throw new Error(`Invalid VRM timestamp: ${String(timestamp)}`);
+    }
     const seconds = Math.floor(timestamp / 1000);
-    return seconds >= day && seconds < day + DAY_SECONDS;
-  });
+    if (latestDataAt === null || seconds > latestDataAt) latestDataAt = seconds;
+    if (seconds >= day + DAY_SECONDS) complete = true;
+    if (seconds >= day && seconds < day + DAY_SECONDS) {
+      withinDay.push([timestamp, kwh]);
+    }
+  }
   if (!complete || !response) {
     return { kind: "pending", readings: [], whTotal: 0n, latestDataAt };
   }
@@ -38,7 +49,11 @@ export function parseDailyVrmResponse(
       throw new Error(`Invalid VRM solar reading at ${timestamp}`);
     }
     const hour = Math.floor((Math.floor(timestamp / 1000) - day) / 3600);
-    readings[hour] = Math.round(kwh * 1000);
+    const next = readings[hour]! + Math.round(kwh * 1000);
+    if (next > MAX_U32_WH) {
+      throw new Error(`VRM hourly reading overflow at ${timestamp}`);
+    }
+    readings[hour] = next;
   }
   return {
     kind: "report",
@@ -131,19 +146,33 @@ export class VrmClient {
   }
 
   async energy(siteId: string, from: number, to: number): Promise<Array<{ timestamp: number; wh: string }>> {
+    const now = this.now();
     const key = `${siteId}:${from}:${to}`;
     const cached = this.energyCache.get(key);
-    if (cached && cached.expiresAt > this.now()) {
-      return cached.value as Array<{ timestamp: number; wh: string }>;
+    if (cached) {
+      if (cached.expiresAt > now) {
+        return cached.value as Array<{ timestamp: number; wh: string }>;
+      }
+      this.energyCache.delete(key);
     }
     const response = await this.hourlyStats(siteId, from, to);
     const value = (response?.records?.kwh ?? [])
-      .filter(([, kwh]) => Number.isFinite(kwh) && kwh >= 0)
+      .filter(([timestamp, kwh]) => Number.isFinite(timestamp) && Number.isFinite(kwh) && kwh >= 0)
       .map(([timestamp, kwh]) => ({
         timestamp: Math.floor(timestamp / 1000),
         wh: BigInt(Math.round(kwh * 1000)).toString(),
       }));
-    this.energyCache.set(key, { expiresAt: this.now() + 900_000, value });
+    if (this.energyCache.size >= MAX_ENERGY_CACHE_ENTRIES) {
+      for (const [entryKey, entry] of this.energyCache) {
+        if (entry.expiresAt <= now) this.energyCache.delete(entryKey);
+      }
+      while (this.energyCache.size >= MAX_ENERGY_CACHE_ENTRIES) {
+        const oldestKey = this.energyCache.keys().next().value;
+        if (oldestKey === undefined) break;
+        this.energyCache.delete(oldestKey);
+      }
+    }
+    this.energyCache.set(key, { expiresAt: now + 900_000, value });
     return value;
   }
 

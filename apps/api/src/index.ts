@@ -9,6 +9,8 @@ import { Jobs } from "./jobs.js";
 import { ReporterQueue } from "./queue.js";
 import { VrmClient } from "./vrm.js";
 
+const DEFAULT_PLACEHOLDER_JWT_SECRET = "local-demo-jwt-secret-change-before-production";
+
 const config = configFromEnv(process.env);
 const databaseUrl = process.env.DATABASE_URL ?? "postgres://solar:solar@localhost:5432/solar";
 const db = new Database(databaseUrl);
@@ -25,35 +27,6 @@ const vrm = new VrmClient({
   ...(process.env.VRM_BASE_URL ? { baseUrl: process.env.VRM_BASE_URL } : {}),
 });
 const indexer = new Indexer(db, chain);
-let queue: ReporterQueue | undefined;
-let jobs: Jobs | undefined;
-if (process.env.JOBS_ENABLED === "true") {
-  if (!process.env.REPORTER_SECRET_KEY) throw new Error("REPORTER_SECRET_KEY is required when jobs are enabled");
-  queue = new ReporterQueue(
-    db,
-    chain,
-    Keypair.fromSecret(process.env.REPORTER_SECRET_KEY),
-    BigInt(process.env.MIN_REPORTER_STROOPS ?? "50000000"),
-  );
-  jobs = new Jobs(db, chain, vrm, queue, indexer);
-  if (config.reporterAddress !== Keypair.fromSecret(process.env.REPORTER_SECRET_KEY).publicKey()) {
-    throw new Error("REPORTER_ADDRESS does not match REPORTER_SECRET_KEY");
-  }
-}
-const jwtSecret = process.env.JWT_SECRET;
-if (!jwtSecret || (process.env.NODE_ENV === "production" && jwtSecret.length < 32)) {
-  throw new Error("JWT_SECRET is required and must be at least 32 characters in production");
-}
-const app = await buildApp({
-  config,
-  db,
-  chain,
-  vrm,
-  ...(queue ? { queue } : {}),
-  allowedOrigin: process.env.ALLOWED_ORIGIN ?? "http://localhost:5173",
-  jwtSecret,
-});
-
 let indexing = false;
 const index = async () => {
   if (indexing) return;
@@ -66,6 +39,38 @@ const index = async () => {
     indexing = false;
   }
 };
+
+let queue: ReporterQueue | undefined;
+let jobs: Jobs | undefined;
+if (process.env.JOBS_ENABLED === "true") {
+  if (!process.env.REPORTER_SECRET_KEY) throw new Error("REPORTER_SECRET_KEY is required when jobs are enabled");
+  queue = new ReporterQueue(
+    db,
+    chain,
+    Keypair.fromSecret(process.env.REPORTER_SECRET_KEY),
+    BigInt(process.env.MIN_REPORTER_STROOPS ?? "50000000"),
+  );
+  jobs = new Jobs(db, chain, vrm, queue, indexer, index);
+  if (config.reporterAddress !== Keypair.fromSecret(process.env.REPORTER_SECRET_KEY).publicKey()) {
+    throw new Error("REPORTER_ADDRESS does not match REPORTER_SECRET_KEY");
+  }
+}
+const jwtSecret = process.env.JWT_SECRET;
+const strictSecret = process.env.NODE_ENV === "production" || config.network === "mainnet";
+if (!jwtSecret || (strictSecret && (jwtSecret.length < 32 || jwtSecret === DEFAULT_PLACEHOLDER_JWT_SECRET))) {
+  throw new Error("JWT_SECRET is required and must be a non-default secret of at least 32 characters in production/mainnet");
+}
+const app = await buildApp({
+  config,
+  db,
+  chain,
+  vrm,
+  ...(queue ? { queue } : {}),
+  allowedOrigin: process.env.ALLOWED_ORIGIN ?? "http://localhost:5173",
+  jwtSecret,
+  trustProxy: process.env.TRUST_PROXY === "true",
+});
+
 const intervals: NodeJS.Timeout[] = [];
 await index();
 intervals.push(setInterval(index, 10_000));

@@ -23,6 +23,7 @@ export class Jobs {
     private readonly vrm: VrmClient,
     private readonly queue: ReporterQueue,
     private readonly indexer: Indexer,
+    private readonly runIndexer: () => Promise<unknown> = () => this.indexer.runOnce(),
   ) {}
 
   private async activeLoans(): Promise<Loan[]> {
@@ -71,13 +72,18 @@ export class Jobs {
       let current = loan;
       for (let count = 0; count < 52; count += 1) {
         const states: Array<"report" | "no-data" | "pending"> = [];
-        for (const day of daysBetween(current.next_week, current.next_week + 6 * DAY_SECONDS)) {
-          if (await this.chain.report(current.id, day)) {
-            states.push("report");
-            continue;
+        try {
+          for (const day of daysBetween(current.next_week, current.next_week + 6 * DAY_SECONDS)) {
+            if (await this.chain.report(current.id, day)) {
+              states.push("report");
+              continue;
+            }
+            const report = await this.vrm.dailyReport(siteId, day, ledgerTime);
+            states.push(report.kind);
           }
-          const report = await this.vrm.dailyReport(siteId, day, ledgerTime);
-          states.push(report.kind);
+        } catch (error) {
+          await this.updateVrmStatus(current.id, null, error instanceof Error ? error.message : String(error));
+          break;
         }
         const decision = weekCanClose(current, ledgerTime, states);
         if (!decision.close) break;
@@ -86,7 +92,7 @@ export class Jobs {
           await this.updateVrmStatus(current.id, null, "Week closed with missing VRM days after 14 days");
         }
         await this.queue.processAll();
-        await this.indexer.runOnce();
+        await this.runIndexer();
         const advanced = await this.chain.loan(current.id);
         if (advanced.next_week === current.next_week) break;
         current = advanced;
@@ -148,6 +154,6 @@ export class Jobs {
     await this.runReporter();
     await this.runCloser();
     await this.queue.processAll();
-    await this.indexer.runOnce();
+    await this.runIndexer();
   }
 }

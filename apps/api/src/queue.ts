@@ -3,6 +3,13 @@ import { Keypair, rpc, Transaction, TransactionBuilder, xdr } from "@stellar/ste
 import type { Database } from "./db.js";
 import { address, i128, readingsScVal, StellarService, u64 } from "./chain.js";
 
+const REPORTER_QUEUE_LOCK_KEY = 8842101;
+const MAX_QUEUE_ATTEMPTS = 10;
+
+function isPermanentSimulationError(message: string): boolean {
+  return /Error\(Contract,\s*#\d+\)|MisalignedTimestamp|WeekAlreadyInvoiced|InvalidPhase|InvalidInput|ReportExists/i.test(message);
+}
+
 export function queueMethod(kind: QueueItem["kind"]): string {
   return kind === "report" ? "submit_report" : kind;
 }
@@ -89,6 +96,21 @@ export class ReporterQueue {
   }
 
   async processNext(): Promise<"processed" | "retry-later" | "empty"> {
+    const lockClient = await this.db.pool.connect();
+    try {
+      const lockResult = await lockClient.query("SELECT pg_try_advisory_lock($1) AS locked", [REPORTER_QUEUE_LOCK_KEY]);
+      if (!lockResult.rows[0]?.locked) return "retry-later";
+      try {
+        return await this.processNextLocked();
+      } finally {
+        await lockClient.query("SELECT pg_advisory_unlock($1)", [REPORTER_QUEUE_LOCK_KEY]).catch(() => undefined);
+      }
+    } finally {
+      lockClient.release();
+    }
+  }
+
+  private async processNextLocked(): Promise<"processed" | "retry-later" | "empty"> {
     const result = await this.db.query(
       "SELECT * FROM reporter_queue WHERE status IN ('pending', 'sent') ORDER BY id LIMIT 1",
     );
@@ -165,8 +187,14 @@ export class ReporterQueue {
       await this.record(item, "retry-later", "Transaction remains within its time bounds");
       return "retry-later";
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const nextAttempts = item.attempts + 1;
+      if ((!item.signed_xdr && isPermanentSimulationError(message)) || nextAttempts >= MAX_QUEUE_ATTEMPTS) {
+        await this.record(item, "failed", message, ", attempts = attempts + 1");
+        return "processed";
+      }
       item.status = item.signed_xdr ? "sent" : "pending";
-      await this.record(item, "retry-later", error instanceof Error ? error.message : String(error));
+      await this.record(item, "retry-later", message, ", attempts = attempts + 1");
       return "retry-later";
     }
   }

@@ -481,13 +481,13 @@ impl SolarKioskLoans {
         extend_instance(&env);
         require_initialized(&env);
         operator.require_auth();
+        let mut loan = load_loan(&env, id);
         check(
             &env,
-            operator == load_loan(&env, id).terms.operator,
+            operator == loan.terms.operator,
             ContractError::Unauthorized,
         );
         check(&env, amount > 0, ContractError::InvalidInput);
-        let mut loan = load_loan(&env, id);
         check(
             &env,
             loan.phase == Phase::Active,
@@ -502,22 +502,24 @@ impl SolarKioskLoans {
         let mut settled = Vec::new(&env);
         let mut remaining = amount;
         for week in open.iter() {
-            let mut invoice = load_week(&env, id, week);
-            if remaining > 0 {
-                let invoice_outstanding = sub(&env, invoice.due, invoice.paid);
-                let applied = if remaining < invoice_outstanding {
-                    remaining
-                } else {
-                    invoice_outstanding
-                };
-                invoice.paid = add(&env, invoice.paid, applied);
-                remaining = sub(&env, remaining, applied);
-                settled.push_back(WeekSettlement {
-                    week,
-                    amount: applied,
-                });
-                set_persistent(&env, &DataKey::Week(id, week), &invoice);
+            if remaining == 0 {
+                still_open.push_back(week);
+                continue;
             }
+            let mut invoice = load_week(&env, id, week);
+            let invoice_outstanding = sub(&env, invoice.due, invoice.paid);
+            let applied = if remaining < invoice_outstanding {
+                remaining
+            } else {
+                invoice_outstanding
+            };
+            invoice.paid = add(&env, invoice.paid, applied);
+            remaining = sub(&env, remaining, applied);
+            settled.push_back(WeekSettlement {
+                week,
+                amount: applied,
+            });
+            set_persistent(&env, &DataKey::Week(id, week), &invoice);
             if invoice.paid < invoice.due {
                 still_open.push_back(week);
             }

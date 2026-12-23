@@ -5,7 +5,7 @@ import fastifyJwt from "@fastify/jwt";
 import fastifyRateLimit from "@fastify/rate-limit";
 import fastifySwagger from "@fastify/swagger";
 import fastifySwaggerUi from "@fastify/swagger-ui";
-import { type LoanMetadataInput, type PublicConfig } from "@solar/shared";
+import { assertUtcMidnight, type LoanMetadataInput, type PublicConfig, weekStart } from "@solar/shared";
 import { Keypair } from "@stellar/stellar-sdk";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 
@@ -32,6 +32,38 @@ export interface AppOptions {
   queue?: ReporterQueue;
   allowedOrigin: string;
   jwtSecret: string;
+  trustProxy?: boolean;
+}
+
+function assertValidLoanId(id: string): string {
+  if (!/^\d+$/.test(id)) {
+    const error = new Error("Loan ID must be a non-negative integer") as Error & { statusCode: number };
+    error.statusCode = 400;
+    throw error;
+  }
+  return id;
+}
+
+function assertValidPhotoUrl(photoUrl: string): void {
+  if (!photoUrl) return;
+  if (/[\s"'()\\<>]/.test(photoUrl)) {
+    const error = new Error("photo_url contains disallowed characters") as Error & { statusCode: number };
+    error.statusCode = 400;
+    throw error;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(photoUrl);
+  } catch {
+    const error = new Error("photo_url must be a valid http(s) URL") as Error & { statusCode: number };
+    error.statusCode = 400;
+    throw error;
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    const error = new Error("photo_url must use http or https") as Error & { statusCode: number };
+    error.statusCode = 400;
+    throw error;
+  }
 }
 
 function requiredMetadata(body: Partial<LoanMetadataInput>): LoanMetadataInput {
@@ -46,14 +78,32 @@ function requiredMetadata(body: Partial<LoanMetadataInput>): LoanMetadataInput {
     "vrm_site_id",
   ] as const;
   for (const field of fields) {
-    if (typeof body[field] !== "string") throw new Error(`${field} is required`);
+    if (typeof body[field] !== "string") {
+      const error = new Error(`${field} is required`) as Error & { statusCode: number };
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+  assertValidPhotoUrl(body.photo_url!);
+  if (body.latitude !== undefined && (!Number.isFinite(body.latitude) || body.latitude < -90 || body.latitude > 90)) {
+    const error = new Error("latitude must be between -90 and 90") as Error & { statusCode: number };
+    error.statusCode = 400;
+    throw error;
+  }
+  if (body.longitude !== undefined && (!Number.isFinite(body.longitude) || body.longitude < -180 || body.longitude > 180)) {
+    const error = new Error("longitude must be between -180 and 180") as Error & { statusCode: number };
+    error.statusCode = 400;
+    throw error;
   }
   return body as LoanMetadataInput;
 }
 
 export async function buildApp(options: AppOptions) {
   const { config, db, chain, vrm, queue } = options;
-  const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? "info" } });
+  const app = Fastify({
+    logger: { level: process.env.LOG_LEVEL ?? "info" },
+    ...(options.trustProxy ? { trustProxy: true } : {}),
+  });
   await app.register(fastifyCors, {
     origin: options.allowedOrigin === "*" ? true : options.allowedOrigin,
   });
@@ -106,15 +156,17 @@ export async function buildApp(options: AppOptions) {
 
   app.get("/loans", async () => listLoans(db));
   app.get<{ Params: { id: string } }>("/loans/:id", async (request, reply) => {
-    const loan = await getLoan(db, request.params.id);
+    const id = assertValidLoanId(request.params.id);
+    const loan = await getLoan(db, id);
     return loan ?? reply.code(404).send({ error: "Loan not found" });
   });
-  app.get<{ Params: { id: string } }>("/loans/:id/reports", async (request) => loanReports(db, request.params.id));
-  app.get<{ Params: { id: string } }>("/loans/:id/weeks", async (request) => loanWeeks(db, request.params.id));
+  app.get<{ Params: { id: string } }>("/loans/:id/reports", async (request) => loanReports(db, assertValidLoanId(request.params.id)));
+  app.get<{ Params: { id: string } }>("/loans/:id/weeks", async (request) => loanWeeks(db, assertValidLoanId(request.params.id)));
   app.get<{ Params: { id: string }; Querystring: { from: string; to: string } }>(
     "/loans/:id/energy",
     async (request, reply) => {
-      const loan = await getLoan(db, request.params.id);
+      const id = assertValidLoanId(request.params.id);
+      const loan = await getLoan(db, id);
       if (!loan) return reply.code(404).send({ error: "Loan not found" });
       const from = Number(request.query.from);
       const to = Number(request.query.to);
@@ -159,6 +211,7 @@ export async function buildApp(options: AppOptions) {
       `Issued at: ${new Date(now * 1000).toISOString()}`,
       `Expires at: ${new Date(expiresAt * 1000).toISOString()}`,
     ].join("\n");
+    await db.query("DELETE FROM challenges WHERE expires_at < $1", [now - 3600]);
     await db.query(
       "INSERT INTO challenges (id, wallet, origin, message, expires_at) VALUES ($1,$2,$3,$4,$5)",
       [id, request.body.wallet, origin, message, expiresAt],
@@ -194,12 +247,21 @@ export async function buildApp(options: AppOptions) {
     "/admin/loans/:id/metadata",
     { preHandler: requireAdmin },
     async (request, reply) => {
+      const id = assertValidLoanId(request.params.id);
       const input = requiredMetadata(request.body);
       await vrm.overallStats(input.vrm_site_id);
+      const existing = await getLoan(db, id);
       await db.transaction(async (client) => {
-        await saveMetadata(client, request.params.id, input);
+        if (!existing && typeof chain.syncLoan === "function") {
+          try {
+            await chain.syncLoan(client, id);
+          } catch {
+            // If the loan does not exist on-chain yet, fall through to 404 below.
+          }
+        }
+        await saveMetadata(client, id, input);
       });
-      const result = await getLoan(db, request.params.id);
+      const result = await getLoan(db, id);
       return result ?? reply.code(404).send({ error: "Loan not found" });
     },
   );
@@ -223,11 +285,19 @@ export async function buildApp(options: AppOptions) {
     { preHandler: requireAdmin },
     async (request, reply) => {
       if (!queue) return reply.code(503).send({ error: "Reporter queue is not configured" });
-      const loan = await chain.loan(request.params.id);
-      if (loan.phase !== "Active") return reply.code(409).send({ error: "Loan is not active" });
-      const metadata = await getLoan(db, request.params.id);
-      if (!metadata?.vrm_site_id) return reply.code(409).send({ error: "Loan has no VRM site" });
+      const id = assertValidLoanId(request.params.id);
       const day = Number(request.params.day);
+      try {
+        assertUtcMidnight(day);
+      } catch (error) {
+        return reply.code(400).send({ error: error instanceof Error ? error.message : "Invalid UTC day timestamp" });
+      }
+      const loan = await chain.loan(id);
+      if (loan.phase !== "Active") return reply.code(409).send({ error: "Loan is not active" });
+      if (day < loan.first_day) return reply.code(400).send({ error: "Report day is before loan activation" });
+      if (weekStart(day) < loan.next_week) return reply.code(409).send({ error: "Week has already been invoiced" });
+      const metadata = await getLoan(db, id);
+      if (!metadata?.vrm_site_id) return reply.code(409).send({ error: "Loan has no VRM site" });
       const report = await vrm.dailyReport(metadata.vrm_site_id, day, await chain.latestLedgerTime());
       if (report.kind !== "report") {
         return reply.code(409).send({ error: `VRM day is ${report.kind}; no report was queued` });
@@ -240,7 +310,9 @@ export async function buildApp(options: AppOptions) {
   app.setErrorHandler((error: unknown, _request, reply) => {
     app.log.error(error);
     const value = error as { message?: string; statusCode?: number };
-    void reply.code(value.statusCode ?? 500).send({ error: value.message ?? "Internal server error" });
+    const statusCode = value.statusCode ?? 500;
+    const message = statusCode >= 500 ? "Internal server error" : (value.message ?? "Request failed");
+    void reply.code(statusCode).send({ error: message });
   });
 
   return app;

@@ -41,6 +41,7 @@ export function AdminPage() {
   const [activationDays, setActivationDays] = useState<Record<string, string>>({});
   const [reportDays, setReportDays] = useState<Record<string, string>>({});
   const [pending, setPending] = useState("");
+  const [createdLoanId, setCreatedLoanId] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   useEffect(() => {
@@ -101,8 +102,22 @@ export function AdminPage() {
     if (!Number.isSafeInteger(terms.funding_deadline)) throw new Error("Choose a funding deadline");
     const { hash, result } = await client.submit(walletSession(walletAddress), signTransaction, "create_loan", [address(walletAddress), loanTermsScVal(terms)]);
     const id = BigInt(result as string | number | bigint).toString();
-    await api.saveMetadata(adminToken, id, metadata);
-    setSuccess(`Loan #${id} created. ${hash}`);
+    setCreatedLoanId(id);
+    try {
+      await api.saveMetadata(adminToken, id, metadata);
+      setCreatedLoanId("");
+      setSuccess(`Loan #${id} created. ${hash}`);
+      setForm({ ...initialForm, reporter: config.reporterAddress });
+    } catch (reason) {
+      throw new Error(`Loan #${id} created on Stellar (${hash}), but saving metadata failed: ${friendlyError(reason)}. Use "Retry metadata save" instead of creating a duplicate loan.`);
+    }
+  });
+  const retryMetadata = () => run("retry-metadata", async () => {
+    if (!createdLoanId) return;
+    await api.saveMetadata(adminToken, createdLoanId, metadata);
+    const id = createdLoanId;
+    setCreatedLoanId("");
+    setSuccess(`Metadata saved for loan #${id}.`);
     setForm({ ...initialForm, reporter: config.reporterAddress });
   });
   const disburse = (id: string, supplier: string, operator: string) => run(`disburse-${id}`, async () => {
@@ -159,7 +174,14 @@ export function AdminPage() {
           <div className="field"><label>Description</label><textarea value={form.description} onChange={(e) => update("description", e.target.value)} /></div>
           <div className="field"><label>Photo URL</label><input type="url" value={form.photo_url} onChange={(e) => update("photo_url", e.target.value)} /></div>
           <div className="field"><label>Charging kit</label><textarea value={form.kit_description} onChange={(e) => update("kit_description", e.target.value)} /></div>
-          <div className="action-row"><button className="secondary-button" disabled={pending !== ""} onClick={() => void checkVrm()}>Check VRM access</button><button className="primary-button solar" disabled={pending !== "" || !form.display_name || !form.supplier || !form.operator} onClick={() => void create()}>{pending === "create" ? "Creating…" : "Create on Stellar"}</button></div>
+          <div className="action-row">
+            <button className="secondary-button" disabled={pending !== ""} onClick={() => void checkVrm()}>Check VRM access</button>
+            {createdLoanId ? (
+              <button className="primary-button solar" disabled={pending !== ""} onClick={() => void retryMetadata()}>{pending === "retry-metadata" ? "Saving…" : `Retry metadata save (#${createdLoanId})`}</button>
+            ) : (
+              <button className="primary-button solar" disabled={pending !== "" || !form.display_name || !form.supplier || !form.operator} onClick={() => void create()}>{pending === "create" ? "Creating…" : "Create on Stellar"}</button>
+            )}
+          </div>
         </section>
       </div>}
       {tab === "loans" && <div className="stack">{loans?.map((loan) => <section className="panel" key={loan.id}>
