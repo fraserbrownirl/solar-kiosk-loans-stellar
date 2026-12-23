@@ -6,7 +6,8 @@ coverage
 .env
 .env.*
 !.env.example
-deployments
+deployments/*
+!deployments/testnet.json
 test-results
 playwright-report
 *.log
