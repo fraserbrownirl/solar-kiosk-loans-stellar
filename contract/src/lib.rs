@@ -80,6 +80,26 @@ fn validate_admins(env: &Env, admins: &Vec<Address>) {
     }
 }
 
+fn require_admin(env: &Env, admin: &Address) {
+    admin.require_auth();
+    let admins: Vec<Address> = env.storage().instance().get(&DataKey::Admins).unwrap();
+    check(
+        env,
+        admins.iter().any(|candidate| candidate == *admin),
+        ContractError::Unauthorized,
+    );
+}
+
+fn require_current_manager(env: &Env, loan: &Loan) {
+    loan.manager.require_auth();
+    let admins: Vec<Address> = env.storage().instance().get(&DataKey::Admins).unwrap();
+    check(
+        env,
+        admins.iter().any(|candidate| candidate == loan.manager),
+        ContractError::Unauthorized,
+    );
+}
+
 fn load_loan(env: &Env, id: u64) -> Loan {
     get_persistent(env, &DataKey::Loan(id))
         .unwrap_or_else(|| panic_with_error!(env, ContractError::InvalidInput))
@@ -124,9 +144,27 @@ fn pending_scaled(env: &Env, loan: &Loan, position: &Position) -> i128 {
     )
 }
 
+fn distribute_final_dust(env: &Env, id: u64, loan: &Loan) {
+    let lenders: Vec<Address> =
+        get_persistent(env, &DataKey::Lenders(id)).unwrap_or_else(|| Vec::new(env));
+    let mut accounted = loan.total_claimed;
+    for lender in lenders.iter() {
+        let position = load_position(env, id, &lender);
+        accounted = add(env, accounted, pending_scaled(env, loan, &position) / SCALE);
+    }
+    let dust = sub(env, loan.total_paid, accounted);
+    if dust > 0 {
+        let lender = lenders.get(lenders.len() - 1).unwrap();
+        let mut position = load_position(env, id, &lender);
+        accrue(env, loan, &mut position);
+        position.pending_scaled = add(env, position.pending_scaled, mul(env, dust, SCALE));
+        save_position(env, id, &lender, &position);
+    }
+}
+
 #[contractimpl]
 impl SolarKioskLoans {
-    pub fn init(env: Env, owner: Address, token: Address, admins: Vec<Address>) {
+    pub fn __constructor(env: Env, owner: Address, token: Address, admins: Vec<Address>) {
         extend_instance(&env);
         check(
             &env,
@@ -160,31 +198,163 @@ impl SolarKioskLoans {
         AdminsSetEvent { loan_id: 0, admins }.publish(&env);
     }
 
+    pub fn set_owner(env: Env, new_owner: Address) {
+        extend_instance(&env);
+        require_initialized(&env);
+        owner(&env).require_auth();
+        new_owner.require_auth();
+        check(
+            &env,
+            new_owner != env.current_contract_address(),
+            ContractError::InvalidInput,
+        );
+        env.storage().instance().set(&DataKey::Owner, &new_owner);
+        OwnerSetEvent {
+            loan_id: 0,
+            owner: new_owner,
+        }
+        .publish(&env);
+    }
+
+    pub fn set_manager(env: Env, admin: Address, id: u64, manager: Address) {
+        extend_instance(&env);
+        require_initialized(&env);
+        require_admin(&env, &admin);
+        let mut loan = load_loan(&env, id);
+        check(
+            &env,
+            matches!(
+                loan.phase,
+                Phase::Funding | Phase::Funded | Phase::Disbursed
+            ),
+            ContractError::InvalidPhase,
+        );
+        check(
+            &env,
+            manager != env.current_contract_address(),
+            ContractError::InvalidInput,
+        );
+        loan.manager = manager;
+        save_loan(&env, id, &loan);
+        LoanUpdatedEvent { loan_id: id, loan }.publish(&env);
+    }
+
+    pub fn set_reporter(env: Env, admin: Address, id: u64, reporter: Address) {
+        extend_instance(&env);
+        require_initialized(&env);
+        require_admin(&env, &admin);
+        let mut loan = load_loan(&env, id);
+        check(
+            &env,
+            matches!(
+                loan.phase,
+                Phase::Funding | Phase::Funded | Phase::Disbursed | Phase::Active
+            ),
+            ContractError::InvalidPhase,
+        );
+        check(
+            &env,
+            reporter != env.current_contract_address(),
+            ContractError::InvalidInput,
+        );
+        check(
+            &env,
+            reporter != loan.terms.operator,
+            ContractError::InvalidInput,
+        );
+        loan.terms.reporter = reporter;
+        save_loan(&env, id, &loan);
+        LoanUpdatedEvent { loan_id: id, loan }.publish(&env);
+    }
+
+    pub fn set_supplier(env: Env, admin: Address, id: u64, supplier: Address) {
+        extend_instance(&env);
+        require_initialized(&env);
+        require_admin(&env, &admin);
+        let mut loan = load_loan(&env, id);
+        check(
+            &env,
+            loan.phase == Phase::Funded,
+            ContractError::InvalidPhase,
+        );
+        check(
+            &env,
+            supplier != env.current_contract_address(),
+            ContractError::InvalidInput,
+        );
+        check(
+            &env,
+            supplier != configured_token(&env),
+            ContractError::InvalidInput,
+        );
+        loan.terms.supplier = supplier;
+        save_loan(&env, id, &loan);
+        LoanUpdatedEvent { loan_id: id, loan }.publish(&env);
+    }
+
+    pub fn cancel_loan(env: Env, admin: Address, id: u64) {
+        extend_instance(&env);
+        require_initialized(&env);
+        require_admin(&env, &admin);
+        let mut loan = load_loan(&env, id);
+        check(
+            &env,
+            matches!(loan.phase, Phase::Funding | Phase::Funded),
+            ContractError::InvalidPhase,
+        );
+        loan.phase = Phase::Refunding;
+        save_loan(&env, id, &loan);
+        RefundingStartedEvent {
+            loan_id: id,
+            funding_deadline: loan.terms.funding_deadline,
+        }
+        .publish(&env);
+    }
+
     pub fn create_loan(env: Env, admin: Address, terms: LoanTerms) -> u64 {
         extend_instance(&env);
         require_initialized(&env);
-        admin.require_auth();
-        let admins: Vec<Address> = env.storage().instance().get(&DataKey::Admins).unwrap();
-        check(
-            &env,
-            admins.iter().any(|candidate| candidate == admin),
-            ContractError::Unauthorized,
-        );
+        require_admin(&env, &admin);
+        let now = env.ledger().timestamp();
         check(&env, terms.principal > 0, ContractError::InvalidInput);
         check(&env, terms.rate_per_kwh > 0, ContractError::InvalidInput);
         check(
             &env,
-            terms.funding_deadline > env.ledger().timestamp(),
+            terms.return_bps <= MAX_RETURN_BPS,
+            ContractError::InvalidInput,
+        );
+        check(
+            &env,
+            terms.funding_deadline > now,
+            ContractError::InvalidInput,
+        );
+        check(
+            &env,
+            terms.funding_deadline <= add_time(&env, now, MAX_FUNDING_WINDOW),
             ContractError::InvalidInput,
         );
         let contract = env.current_contract_address();
+        let configured_token = configured_token(&env);
         check(
             &env,
             terms.supplier != contract && terms.operator != contract && terms.reporter != contract,
             ContractError::InvalidInput,
         );
+        check(
+            &env,
+            terms.supplier != configured_token,
+            ContractError::InvalidInput,
+        );
+        check(
+            &env,
+            terms.reporter != terms.operator,
+            ContractError::InvalidInput,
+        );
         let multiplier = 10_000_i128 + i128::from(terms.return_bps);
         let total_owed = mul(&env, terms.principal, multiplier) / 10_000;
+        mul(&env, total_owed, SCALE);
+        let max_weekly_wh = i128::from(MAX_HOURLY_WH) * 24 * 7;
+        mul(&env, max_weekly_wh, terms.rate_per_kwh);
         let id = env
             .storage()
             .instance()
@@ -198,6 +368,8 @@ impl SolarKioskLoans {
             phase: Phase::Funding,
             raised: 0,
             total_owed,
+            funded_at: 0,
+            activated_at: 0,
             first_day: 0,
             next_week: 0,
             total_invoiced: 0,
@@ -230,41 +402,51 @@ impl SolarKioskLoans {
             env.ledger().timestamp() <= loan.terms.funding_deadline,
             ContractError::DeadlinePassed,
         );
-        let raised = add(&env, loan.raised, amount);
+        let room = sub(&env, loan.terms.principal, loan.raised);
+        let accepted = if amount < room { amount } else { room };
         check(
             &env,
-            raised <= loan.terms.principal,
-            ContractError::FundingCapExceeded,
+            accepted >= MIN_CONTRIBUTION || accepted == room,
+            ContractError::InvalidInput,
         );
+        let raised = add(&env, loan.raised, accepted);
         let key = DataKey::Position(id, lender.clone());
         let existing = get_persistent::<Position>(&env, &key);
         let mut position = existing.clone().unwrap_or(Position {
             contributed: 0,
             index: 0,
             pending_scaled: 0,
+            claimed: 0,
             refunded: false,
         });
         accrue(&env, &loan, &mut position);
-        position.contributed = add(&env, position.contributed, amount);
+        position.contributed = add(&env, position.contributed, accepted);
         if existing.is_none() {
             let mut lenders: Vec<Address> =
                 get_persistent(&env, &DataKey::Lenders(id)).unwrap_or_else(|| Vec::new(&env));
+            check(
+                &env,
+                lenders.len() < MAX_LENDERS,
+                ContractError::InvalidInput,
+            );
             lenders.push_back(lender.clone());
             set_persistent(&env, &DataKey::Lenders(id), &lenders);
         }
-        token_client(&env).transfer(&lender, env.current_contract_address(), &amount);
+        token_client(&env).transfer(&lender, env.current_contract_address(), &accepted);
         loan.raised = raised;
         save_position(&env, id, &lender, &position);
         save_loan(&env, id, &loan);
         ContributedEvent {
             loan_id: id,
             lender,
-            amount,
+            amount: accepted,
             raised,
+            contributed: position.contributed,
         }
         .publish(&env);
         if raised == loan.terms.principal {
             loan.phase = Phase::Funded;
+            loan.funded_at = env.ledger().timestamp();
             save_loan(&env, id, &loan);
             FundedEvent {
                 loan_id: id,
@@ -279,12 +461,11 @@ impl SolarKioskLoans {
         require_initialized(&env);
         lender.require_auth();
         let mut loan = load_loan(&env, id);
-        if loan.phase == Phase::Funding {
-            check(
-                &env,
-                env.ledger().timestamp() > loan.terms.funding_deadline,
-                ContractError::DeadlineNotPassed,
-            );
+        let now = env.ledger().timestamp();
+        let funding_expired = loan.phase == Phase::Funding && now > loan.terms.funding_deadline;
+        let disbursement_expired =
+            loan.phase == Phase::Funded && now > add_time(&env, loan.funded_at, DISBURSE_WINDOW);
+        if funding_expired || disbursement_expired {
             loan.phase = Phase::Refunding;
             save_loan(&env, id, &loan);
             RefundingStartedEvent {
@@ -292,6 +473,9 @@ impl SolarKioskLoans {
                 funding_deadline: loan.terms.funding_deadline,
             }
             .publish(&env);
+        }
+        if loan.phase == Phase::Funding {
+            check(&env, funding_expired, ContractError::DeadlineNotPassed);
         }
         check(
             &env,
@@ -303,12 +487,16 @@ impl SolarKioskLoans {
         check(&env, position.contributed > 0, ContractError::InvalidInput);
         let amount = position.contributed;
         position.refunded = true;
-        token_client(&env).transfer(&env.current_contract_address(), &lender, &amount);
+        position.contributed = 0;
+        loan.raised = sub(&env, loan.raised, amount);
         save_position(&env, id, &lender, &position);
+        save_loan(&env, id, &loan);
+        token_client(&env).transfer(&env.current_contract_address(), &lender, &amount);
         RefundedEvent {
             loan_id: id,
             lender,
             amount,
+            raised: loan.raised,
         }
         .publish(&env);
     }
@@ -317,19 +505,19 @@ impl SolarKioskLoans {
         extend_instance(&env);
         require_initialized(&env);
         let mut loan = load_loan(&env, id);
-        loan.manager.require_auth();
+        require_current_manager(&env, &loan);
         check(
             &env,
             loan.phase == Phase::Funded,
             ContractError::InvalidPhase,
         );
+        loan.phase = Phase::Disbursed;
+        save_loan(&env, id, &loan);
         token_client(&env).transfer(
             &env.current_contract_address(),
             &loan.terms.supplier,
             &loan.terms.principal,
         );
-        loan.phase = Phase::Disbursed;
-        save_loan(&env, id, &loan);
         DisbursedEvent {
             loan_id: id,
             supplier: loan.terms.supplier.clone(),
@@ -342,7 +530,7 @@ impl SolarKioskLoans {
         extend_instance(&env);
         require_initialized(&env);
         let mut loan = load_loan(&env, id);
-        loan.manager.require_auth();
+        require_current_manager(&env, &loan);
         check(
             &env,
             loan.phase == Phase::Disbursed,
@@ -353,9 +541,18 @@ impl SolarKioskLoans {
             first_day.is_multiple_of(DAY),
             ContractError::MisalignedTimestamp,
         );
+        let now = env.ledger().timestamp();
+        let today = day_start(now);
+        check(&env, first_day <= today, ContractError::InvalidInput);
+        check(
+            &env,
+            add_time(&env, first_day, MAX_BACKFILL) >= today,
+            ContractError::InvalidInput,
+        );
         let next_week = week_start(&env, first_day);
         loan.first_day = first_day;
         loan.next_week = next_week;
+        loan.activated_at = now;
         loan.phase = Phase::Active;
         save_loan(&env, id, &loan);
         ActivatedEvent {
@@ -395,14 +592,10 @@ impl SolarKioskLoans {
             ContractError::WeekAlreadyInvoiced,
         );
         let key = DataKey::Report(id, day);
-        check(
-            &env,
-            !env.storage().persistent().has(&key),
-            ContractError::ReportExists,
-        );
         check(&env, readings.len() == 24, ContractError::InvalidInput);
         let mut wh_total = 0_u64;
         for reading in readings.iter() {
+            check(&env, reading <= MAX_HOURLY_WH, ContractError::InvalidInput);
             wh_total = wh_total
                 .checked_add(u64::from(reading))
                 .unwrap_or_else(|| panic_with_error!(&env, ContractError::Overflow));
@@ -430,13 +623,25 @@ impl SolarKioskLoans {
             loan.phase == Phase::Active,
             ContractError::InvalidPhase,
         );
-        check(&env, week == loan.next_week, ContractError::WeekOutOfOrder);
-        let ready_at = add_time(&env, add_time(&env, week, WEEK), GRACE);
         check(
             &env,
-            ready_at <= env.ledger().timestamp(),
-            ContractError::WeekNotReady,
+            loan.total_invoiced < loan.total_owed,
+            ContractError::InvalidInput,
         );
+        check(&env, week == loan.next_week, ContractError::WeekOutOfOrder);
+        let now = env.ledger().timestamp();
+        let week_end = add_time(&env, week, WEEK);
+        let ready_at = add_time(&env, week_end, GRACE);
+        check(&env, ready_at <= now, ContractError::WeekNotReady);
+        let public_base = if week_end > loan.activated_at {
+            week_end
+        } else {
+            loan.activated_at
+        };
+        let public_at = add_time(&env, public_base, PUBLIC_CLOSE_DELAY);
+        if now < public_at {
+            loan.terms.reporter.require_auth();
+        }
         let mut wh_total = 0_u64;
         for offset in 0..7_u64 {
             let day = add_time(&env, week, offset * DAY);
@@ -473,6 +678,7 @@ impl SolarKioskLoans {
             week,
             invoice,
             next_week: loan.next_week,
+            total_invoiced: loan.total_invoiced,
         }
         .publish(&env);
     }
@@ -482,11 +688,6 @@ impl SolarKioskLoans {
         require_initialized(&env);
         operator.require_auth();
         let mut loan = load_loan(&env, id);
-        check(
-            &env,
-            operator == loan.terms.operator,
-            ContractError::Unauthorized,
-        );
         check(&env, amount > 0, ContractError::InvalidInput);
         check(
             &env,
@@ -518,6 +719,7 @@ impl SolarKioskLoans {
             settled.push_back(WeekSettlement {
                 week,
                 amount: applied,
+                paid: invoice.paid,
             });
             set_persistent(&env, &DataKey::Week(id, week), &invoice);
             if invoice.paid < invoice.due {
@@ -529,6 +731,9 @@ impl SolarKioskLoans {
         let numerator = add(&env, mul(&env, amount, SCALE), loan.reward_remainder);
         loan.reward_index = add(&env, loan.reward_index, numerator / loan.terms.principal);
         loan.reward_remainder = numerator % loan.terms.principal;
+        if loan.total_paid == loan.total_owed {
+            distribute_final_dust(&env, id, &loan);
+        }
         save_loan(&env, id, &loan);
         PaidEvent {
             loan_id: id,
@@ -566,14 +771,16 @@ impl SolarKioskLoans {
         let available = sub(&env, loan.total_paid, loan.total_claimed);
         check(&env, amount <= available, ContractError::Overflow);
         position.pending_scaled %= SCALE;
+        position.claimed = add(&env, position.claimed, amount);
         loan.total_claimed = add(&env, loan.total_claimed, amount);
-        token_client(&env).transfer(&env.current_contract_address(), &lender, &amount);
         save_position(&env, id, &lender, &position);
         save_loan(&env, id, &loan);
+        token_client(&env).transfer(&env.current_contract_address(), &lender, &amount);
         ClaimedEvent {
             loan_id: id,
             lender,
             amount,
+            claimed: position.claimed,
             total_claimed: loan.total_claimed,
         }
         .publish(&env);
@@ -654,40 +861,34 @@ impl SolarKioskLoans {
             .unwrap_or(0)
     }
 
-    pub fn bump(env: Env, id: u64) {
+    pub fn bump(env: Env, id: u64, lenders: Vec<Address>, weeks: Vec<u64>, days: Vec<u64>) {
         extend_instance(&env);
         require_initialized(&env);
-        let loan = load_loan(&env, id);
+        load_loan(&env, id);
+        let key_count = lenders.len() + weeks.len() + days.len();
+        check(
+            &env,
+            key_count <= MAX_BUMP_KEYS,
+            ContractError::InvalidInput,
+        );
         extend_persistent(&env, &DataKey::Lenders(id));
         extend_persistent(&env, &DataKey::OpenWeeks(id));
-        let lenders: Vec<Address> =
-            get_persistent(&env, &DataKey::Lenders(id)).unwrap_or_else(|| Vec::new(&env));
         for lender in lenders.iter() {
             let key = DataKey::Position(id, lender);
             if env.storage().persistent().has(&key) {
                 extend_persistent(&env, &key);
             }
         }
-        if loan.first_day != 0 {
-            let mut week = week_start(&env, loan.first_day);
-            while week < loan.next_week {
-                let key = DataKey::Week(id, week);
-                if env.storage().persistent().has(&key) {
-                    extend_persistent(&env, &key);
-                }
-                week = add_time(&env, week, WEEK);
+        for week in weeks.iter() {
+            let key = DataKey::Week(id, week);
+            if env.storage().persistent().has(&key) {
+                extend_persistent(&env, &key);
             }
-            let today = day_start(env.ledger().timestamp());
-            let mut day = loan.first_day;
-            while day <= today {
-                let key = DataKey::Report(id, day);
-                if env.storage().persistent().has(&key) {
-                    extend_persistent(&env, &key);
-                }
-                if day == today {
-                    break;
-                }
-                day = add_time(&env, day, DAY);
+        }
+        for day in days.iter() {
+            let key = DataKey::Report(id, day);
+            if env.storage().persistent().has(&key) {
+                extend_persistent(&env, &key);
             }
         }
     }

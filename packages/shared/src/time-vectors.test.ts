@@ -4,7 +4,9 @@ import vectors from "../../../test-vectors/time.json" with { type: "json" };
 import {
   DAY_SECONDS,
   GRACE_SECONDS,
+  MAX_BACKFILL_SECONDS,
   MONDAY_EPOCH,
+  PUBLIC_CLOSE_DELAY_SECONDS,
   utcDayStart,
   WEEK_SECONDS,
   weekReadyAt,
@@ -16,6 +18,8 @@ describe("shared Rust and TypeScript time vectors", () => {
     expect(DAY_SECONDS).toBe(vectors.constants.day);
     expect(WEEK_SECONDS).toBe(vectors.constants.week);
     expect(GRACE_SECONDS).toBe(vectors.constants.grace);
+    expect(PUBLIC_CLOSE_DELAY_SECONDS).toBe(vectors.constants.publicCloseDelay);
+    expect(MAX_BACKFILL_SECONDS).toBe(vectors.constants.maxBackfill);
     expect(MONDAY_EPOCH).toBe(vectors.constants.mondayEpoch);
   });
 

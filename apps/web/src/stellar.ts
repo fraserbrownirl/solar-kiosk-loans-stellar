@@ -71,7 +71,7 @@ export function friendlyError(error: unknown): string {
     "11": "This UTC day has not ended",
     "12": "This day is already reported",
     "13": "This week is already invoiced",
-    "14": "The 48-hour grace period has not ended",
+    "14": "The reporting grace period has not ended",
     "15": "Weeks must close in order",
     "16": "Payment exceeds the outstanding balance",
     "17": "Nothing is claimable",

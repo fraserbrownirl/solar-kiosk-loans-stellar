@@ -24,6 +24,8 @@ export interface Evidence {
   network: NetworkName;
   contractId: string;
   tokenSac: string;
+  wasmHash?: string;
+  sourceCommit?: string;
   transactions: Array<{ step: string; hash: string; explorer: string }>;
   loans?: Record<string, { vrmSiteId: string; createTx: string }>;
 }
@@ -139,8 +141,9 @@ export async function deployContract(
   chain: StellarService,
   owner: Keypair,
   wasmHash: string,
+  constructorArgs: xdr.ScVal[] = [],
 ): Promise<{ contractId: string; hash: string }> {
-  const assembled = await contract.Client.deploy(null, {
+  const assembled = await contract.Client.deploy(constructorArgs, {
     wasmHash,
     address: owner.publicKey(),
     publicKey: owner.publicKey(),

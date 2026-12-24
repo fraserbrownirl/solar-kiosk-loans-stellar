@@ -1,7 +1,7 @@
 import { DAY_SECONDS, weekReadyAt, weekStart } from "@solar/shared";
 import { describe, expect, it } from "vitest";
 
-import { missingReportDays, serialQueue, weekCanClose } from "./reporting.js";
+import { mapConcurrent, missingReportDays, serialQueue, weekCanClose } from "./reporting.js";
 
 const FIRST_DAY = 1_758_153_600;
 const NOW = 1_760_000_000;
@@ -36,6 +36,22 @@ describe("reporter scheduling", () => {
       ["pending"],
     );
     expect(result).toEqual({ close: true, overdue: true });
+  });
+});
+
+describe("bounded RPC fan-out", () => {
+  it("preserves results and never exceeds the concurrency limit", async () => {
+    let active = 0;
+    let peak = 0;
+    const results = await mapConcurrent([1, 2, 3, 4, 5], 2, async (value) => {
+      active += 1;
+      peak = Math.max(peak, active);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      active -= 1;
+      return value * 2;
+    });
+    expect(results).toEqual([2, 4, 6, 8, 10]);
+    expect(peak).toBe(2);
   });
 });
 

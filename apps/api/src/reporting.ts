@@ -29,6 +29,23 @@ export function weekCanClose(
   };
 }
 
+export async function mapConcurrent<T, R>(
+  values: T[],
+  concurrency: number,
+  map: (value: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(values.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(concurrency, values.length) }, async () => {
+    while (next < values.length) {
+      const index = next;
+      next += 1;
+      results[index] = await map(values[index]!);
+    }
+  }));
+  return results;
+}
+
 export function serialQueue<T>(tasks: Array<() => Promise<T>>): Promise<T[]> {
   return tasks.reduce<Promise<T[]>>(
     (chain, task) => chain.then(async (results) => [...results, await task()]),

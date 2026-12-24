@@ -27,6 +27,7 @@ export interface ChainPosition {
   contributed: string;
   index: string;
   pending_scaled: string;
+  claimed: string;
   refunded: boolean;
 }
 
@@ -83,6 +84,7 @@ export function normalizePosition(value: Record<string, unknown>): ChainPosition
     contributed: amount(value.contributed),
     index: amount(value.index),
     pending_scaled: amount(value.pending_scaled),
+    claimed: amount(value.claimed),
     refunded: Boolean(value.refunded),
   };
 }
@@ -308,9 +310,10 @@ export class StellarService {
       const position = await this.position(id, lender);
       if (!position) continue;
       await client.query(
-        `INSERT INTO positions (id, lender, contributed, refunded) VALUES ($1,$2,$3,$4)
-         ON CONFLICT (id, lender) DO UPDATE SET contributed = EXCLUDED.contributed, refunded = EXCLUDED.refunded`,
-        [id, lender, position.contributed, position.refunded],
+        `INSERT INTO positions (id, lender, contributed, claimed, refunded) VALUES ($1,$2,$3,$4,$5)
+         ON CONFLICT (id, lender) DO UPDATE SET contributed = EXCLUDED.contributed,
+           claimed = EXCLUDED.claimed, refunded = EXCLUDED.refunded`,
+        [id, lender, position.contributed, position.claimed, position.refunded],
       );
     }
     if (loan.first_day) {

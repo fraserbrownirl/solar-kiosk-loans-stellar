@@ -20,7 +20,7 @@ The public source includes the Soroban contract, TypeScript API, PostgreSQL inde
 | Stellar testnet | Circle test USDC | [`CC3M7VQ7BXF6CY26KSS46Y7XXIU633ELAJMSPR46D7222BGCQVK42SID`](https://stellar.expert/explorer/testnet/contract/CC3M7VQ7BXF6CY26KSS46Y7XXIU633ELAJMSPR46D7222BGCQVK42SID) | [`deployments/testnet.json`](deployments/testnet.json) |
 | Stellar mainnet | USDT0 | Pending mainnet deployment | `deployments/mainnet.json` after deployment |
 
-Verified locally: 12 contract tests, 29 shared tests, 19 backend tests with PostgreSQL, 28 frontend tests, all TypeScript builds, and the release WASM build. The testnet 5 USDC lifecycle succeeded on loan `#5`: `62,500,000` base units paid and all `62,500,000` base units claimed. Seeded loans also exist on VRM demo sites `209689`, `219742`, and `374891`. The evidence file links every deployment, contribution, report, invoice, payment, and claim transaction.
+Verified locally: contract, shared, backend, and frontend test suites, all TypeScript builds, and the release WASM build. The testnet 5 USDC lifecycle succeeded on loan `#5`: `62,500,000` base units paid and all `62,500,000` base units claimed. Seeded loans also exist on VRM demo sites `209689`, `219742`, and `374891`. The evidence file links every deployment, contribution, report, invoice, payment, and claim transaction.
 
 [Watch the 149-second narrated testnet demo](demo/testnet-demo.mp4) and [read or edit its script](demo/hackathon-demo-script.md). The video covers the energy-to-repayment mechanism, completed loan #5, public Stellar evidence, architecture, and the one-command demo. No mainnet deployment is claimed yet.
 
@@ -78,7 +78,7 @@ npm ci
    npm run deploy
    ```
 
-   The script uploads the WASM, deploys the contract, derives and validates the USDC SAC, calls `init`, verifies the deployed token, and writes `deployments/testnet.json`.
+   The script uploads the WASM, derives and validates the USDC SAC, atomically deploys and initializes the contract, verifies its token, owner, and admins, and writes the WASM hash and source commit to `deployments/testnet.json`.
 
 6. Copy the printed contract ID and the reporter’s public address into `.env`:
 

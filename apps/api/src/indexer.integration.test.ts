@@ -50,13 +50,13 @@ const loan = {
 
 const events = [
   event("1", "LoanCreated", 1n, { loan }),
-  event("2", "Contributed", 1n, { lender: address, amount: 10000000n, raised: 10000000n }),
+  event("2", "Contributed", 1n, { lender: address, amount: 10000000n, raised: 10000000n, contributed: 10000000n }),
   event("3", "Funded", 1n, { raised: 10000000n }),
   event("4", "Activated", 1n, { first_day: 1767225600n, next_week: 1767139200n }),
   event("5", "ReportSubmitted", 1n, { day: 1767225600n, report: { readings: Array(24).fill(100), wh_total: 2400n, submitted_at: 1767312000n } }),
-  event("6", "WeekInvoiced", 1n, { week: 1767139200n, invoice: { wh_total: 2400n, due: 2400000n, paid: 0n }, next_week: 1767744000n }),
-  event("7", "Paid", 1n, { operator: address, amount: 1000000n, total_paid: 1000000n, settled: [{ week: 1767139200n, amount: 1000000n }] }),
-  event("8", "Claimed", 1n, { lender: address, amount: 900000n, total_claimed: 900000n }),
+  event("6", "WeekInvoiced", 1n, { week: 1767139200n, invoice: { wh_total: 2400n, due: 2400000n, paid: 0n }, next_week: 1767744000n, total_invoiced: 2400000n }),
+  event("7", "Paid", 1n, { operator: address, amount: 1000000n, total_paid: 1000000n, settled: [{ week: 1767139200n, amount: 1000000n, paid: 1000000n }] }),
+  event("8", "Claimed", 1n, { lender: address, amount: 900000n, claimed: 900000n, total_claimed: 900000n }),
 ];
 
 describe.skipIf(!enabled)("PostgreSQL indexer", () => {
@@ -90,6 +90,35 @@ describe.skipIf(!enabled)("PostgreSQL indexer", () => {
     expect(await snapshot()).toEqual(before);
     expect((await db.query("SELECT * FROM raw_events")).rowCount).toBe(events.length);
     expect((await db.query("SELECT total_paid, total_claimed FROM loans")).rows[0]).toMatchObject({ total_paid: "1000000", total_claimed: "900000" });
+  });
+
+  it("does not double-count missed absolute events after a state rebuild", async () => {
+    await db.query("DELETE FROM raw_events WHERE id IN ('2', '6', '7', '8')");
+    const indexer = new Indexer(db, {} as never);
+    expect(await indexer.processEvents(events, "cursor-1")).toBe(4);
+    expect((await db.query("SELECT total_invoiced, total_paid, total_claimed FROM loans")).rows[0]).toMatchObject({
+      total_invoiced: "2400000",
+      total_paid: "1000000",
+      total_claimed: "900000",
+    });
+    expect((await db.query("SELECT contributed, claimed FROM positions")).rows[0]).toMatchObject({
+      contributed: "10000000",
+      claimed: "900000",
+    });
+    expect((await db.query("SELECT paid FROM weeks")).rows[0]?.paid).toBe("1000000");
+  });
+
+  it("backfills missed history without overwriting snapshot state", async () => {
+    const currentState = async () => (await db.query(
+      `SELECT loans.raised, loans.total_invoiced, loans.total_paid, loans.total_claimed,
+        positions.contributed, positions.claimed, weeks.paid
+       FROM loans JOIN positions ON positions.id = loans.id JOIN weeks ON weeks.id = loans.id`,
+    )).rows[0];
+    const before = await currentState();
+    await db.query("DELETE FROM raw_events");
+    const indexer = new Indexer(db, {} as never);
+    expect(await indexer.processEvents(events, "cursor-2", 100)).toBe(events.length);
+    expect(await currentState()).toEqual(before);
   });
 
   it("resumes from the stored cursor", async () => {

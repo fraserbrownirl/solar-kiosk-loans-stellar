@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 import { Address } from "@stellar/stellar-sdk";
@@ -8,7 +9,6 @@ import {
   config,
   deployContract,
   guardMainnet,
-  invoke,
   loadEnv,
   network,
   record,
@@ -30,25 +30,32 @@ const initialConfig = config();
 if (!initialConfig.contractId) initialConfig.contractId = initialConfig.token.sac;
 const initialChain = new StellarService(initialConfig);
 const uploaded = await uploadWasm(initialChain.rpc, owner, initialConfig.networkPassphrase, wasm);
-const deployed = await deployContract(initialChain, owner, uploaded.wasmHash);
+const deployed = await deployContract(initialChain, owner, uploaded.wasmHash, [
+  new Address(owner.publicKey()).toScVal(),
+  new Address(initialConfig.token.sac).toScVal(),
+  adminsScVal([admin.publicKey()]),
+]);
 const configured = config();
 configured.contractId = deployed.contractId;
 configured.reporterAddress = reporter.publicKey();
 const chain = new StellarService(configured);
-const initialized = await invoke(chain, owner, "init", [
-  new Address(owner.publicKey()).toScVal(),
-  new Address(configured.token.sac).toScVal(),
-  adminsScVal([admin.publicKey()]),
-]);
 await chain.verifyStartup();
+const [deployedOwner, deployedAdmins] = await Promise.all([
+  chain.query<string>("owner"),
+  chain.query<string[]>("admins"),
+]);
+if (deployedOwner !== owner.publicKey() || !deployedAdmins.includes(admin.publicKey())) {
+  throw new Error("Deployed owner or admins do not match the deployment configuration");
+}
 const evidence: Evidence = {
   network: selectedNetwork,
   contractId: deployed.contractId,
   tokenSac: configured.token.sac,
+  wasmHash: uploaded.wasmHash,
+  sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
   transactions: [],
 };
 saveEvidence(evidence);
 record(evidence, "Upload contract WASM", uploaded.hash, configured);
-record(evidence, "Deploy contract", deployed.hash, configured);
-record(evidence, "Initialize owner, token, and admins", initialized.hash, configured);
+record(evidence, "Deploy and initialize contract", deployed.hash, configured);
 console.log(JSON.stringify({ network: selectedNetwork, contractId: deployed.contractId, token: configured.token, wasmHash: uploaded.wasmHash }, null, 2));

@@ -3,6 +3,8 @@
     "day": 86400,
     "week": 604800,
     "grace": 172800,
+    "publicCloseDelay": 1209600,
+    "maxBackfill": 2419200,
     "mondayEpoch": 345600
   },
   "weekStarts": [

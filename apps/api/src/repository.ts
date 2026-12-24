@@ -92,7 +92,7 @@ export async function lenderPositions(db: Database, lender: string) {
     `SELECT p.id, p.lender, p.contributed, p.claimed, p.refunded,
       l.display_name, l.phase, l.total_paid, l.total_claimed, l.funding_deadline
      FROM positions p JOIN loans l ON l.id = p.id
-     WHERE p.lender = $1 ORDER BY p.id`,
+     WHERE p.lender = $1 ORDER BY p.id LIMIT 100`,
     [lender],
   );
   return result.rows.map((row): PositionView => ({

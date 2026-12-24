@@ -20,7 +20,7 @@ export interface QueueItem {
   loan_id: string;
   day: number | null;
   week: number | null;
-  payload: { readings?: number[] } | null;
+  payload: { readings?: number[]; lenders?: string[]; weeks?: number[]; days?: number[] } | null;
   status: "pending" | "sent" | "succeeded" | "failed";
   attempts: number;
   signed_xdr: string | null;
@@ -51,12 +51,20 @@ export class ReporterQueue {
   async enqueue(
     kind: QueueItem["kind"],
     loanId: string,
-    options: { day?: number; week?: number; readings?: number[] } = {},
+    options: { day?: number; week?: number; readings?: number[]; lenders?: string[]; weeks?: number[]; days?: number[] } = {},
   ): Promise<void> {
+    const payload = options.readings || options.lenders || options.weeks || options.days
+      ? JSON.stringify({
+          readings: options.readings,
+          lenders: options.lenders,
+          weeks: options.weeks,
+          days: options.days,
+        })
+      : null;
     await this.db.query(
       `INSERT INTO reporter_queue (kind, loan_id, day, week, payload)
        VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`,
-      [kind, loanId, options.day ?? null, options.week ?? null, options.readings ? JSON.stringify({ readings: options.readings }) : null],
+      [kind, loanId, options.day ?? null, options.week ?? null, payload],
     );
   }
 
@@ -75,7 +83,10 @@ export class ReporterQueue {
 
   private async alreadyComplete(item: QueueItem): Promise<boolean> {
     if (item.kind === "report" && item.day !== null) {
-      return Boolean(await this.chain.report(item.loan_id, item.day));
+      const existing = await this.chain.report(item.loan_id, item.day);
+      if (!existing) return false;
+      const readings = item.payload?.readings;
+      return !readings || JSON.stringify(existing.readings) === JSON.stringify(readings);
     }
     if (item.kind === "close_week" && item.week !== null) {
       return Boolean(await this.chain.week(item.loan_id, item.week));
@@ -92,7 +103,12 @@ export class ReporterQueue {
       if (item.week === null) throw new Error("Week queue item has no week");
       return [u64(item.loan_id), u64(item.week)];
     }
-    return [u64(item.loan_id)];
+    return [
+      u64(item.loan_id),
+      xdr.ScVal.scvVec((item.payload?.lenders ?? []).map(address)),
+      xdr.ScVal.scvVec((item.payload?.weeks ?? []).map(u64)),
+      xdr.ScVal.scvVec((item.payload?.days ?? []).map(u64)),
+    ];
   }
 
   async processNext(): Promise<"processed" | "retry-later" | "empty"> {

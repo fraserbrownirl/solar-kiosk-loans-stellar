@@ -1,6 +1,8 @@
 export const DAY_SECONDS = 86_400;
 export const WEEK_SECONDS = 604_800;
 export const GRACE_SECONDS = 172_800;
+export const PUBLIC_CLOSE_DELAY_SECONDS = 14 * DAY_SECONDS;
+export const MAX_BACKFILL_SECONDS = 28 * DAY_SECONDS;
 export const MONDAY_EPOCH = 345_600;
 
 export function assertUtcMidnight(day: number): void {

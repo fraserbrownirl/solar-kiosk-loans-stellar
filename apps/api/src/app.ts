@@ -23,6 +23,7 @@ import {
 } from "./repository.js";
 import type { ReporterQueue } from "./queue.js";
 import type { VrmClient } from "./vrm.js";
+import { mapConcurrent } from "./reporting.js";
 
 export interface AppOptions {
   config: PublicConfig;
@@ -123,6 +124,7 @@ export async function buildApp(options: AppOptions) {
   });
   await app.register(fastifySwaggerUi, { routePrefix: "/docs" });
 
+  const adminWallets = new WeakMap<FastifyRequest, string>();
   const requireAdmin = async (request: FastifyRequest, reply: FastifyReply) => {
     try {
       const payload = await request.jwtVerify<{ sub: string }>();
@@ -130,8 +132,9 @@ export async function buildApp(options: AppOptions) {
       if (!admins.map(String).includes(payload.sub)) {
         return await reply.code(403).send({ error: "Wallet is not a current contract admin" });
       }
-    } catch (error) {
-      return await reply.code(401).send({ error: error instanceof Error ? error.message : "Unauthorized" });
+      adminWallets.set(request, payload.sub);
+    } catch {
+      return await reply.code(401).send({ error: "Unauthorized" });
     }
   };
   const authRateLimit = { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } };
@@ -164,6 +167,7 @@ export async function buildApp(options: AppOptions) {
   app.get<{ Params: { id: string } }>("/loans/:id/weeks", async (request) => loanWeeks(db, assertValidLoanId(request.params.id)));
   app.get<{ Params: { id: string }; Querystring: { from: string; to: string } }>(
     "/loans/:id/energy",
+    { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },
     async (request, reply) => {
       const id = assertValidLoanId(request.params.id);
       const loan = await getLoan(db, id);
@@ -178,13 +182,13 @@ export async function buildApp(options: AppOptions) {
   );
   app.get<{ Params: { address: string } }>("/lenders/:address/positions", async (request) => {
     const positions = await lenderPositions(db, request.params.address);
-    return Promise.all(positions.map(async (position) => ({
+    return mapConcurrent(positions, 5, async (position) => ({
       ...position,
       claimable: String(await chain.query<bigint>("claimable", {
         lender: request.params.address,
         id: BigInt(position.id),
       })),
-    })));
+    }));
   });
   app.get<{ Params: { address: string } }>("/operators/:address/loans", async (request) => (
     operatorLoans(db, request.params.address)
@@ -225,6 +229,8 @@ export async function buildApp(options: AppOptions) {
     if (!challenge || challenge.consumed_at || Number(challenge.expires_at) < Math.floor(Date.now() / 1000)) {
       return reply.code(401).send({ error: "Challenge is invalid, used, or expired" });
     }
+    const origin = request.headers.origin ?? options.allowedOrigin;
+    if (challenge.origin !== origin) return reply.code(403).send({ error: "Origin does not match the challenge" });
     const signature = Uint8Array.from(Buffer.from(request.body.signature, "base64"));
     const valid = Keypair.fromPublicKey(request.body.wallet).verifyMessage(
       challenge.message,
@@ -248,6 +254,10 @@ export async function buildApp(options: AppOptions) {
     { preHandler: requireAdmin },
     async (request, reply) => {
       const id = assertValidLoanId(request.params.id);
+      const loan = await chain.loan(id);
+      if (loan.manager !== adminWallets.get(request)) {
+        return reply.code(403).send({ error: "Wallet is not this loan's manager" });
+      }
       const input = requiredMetadata(request.body);
       await vrm.overallStats(input.vrm_site_id);
       const existing = await getLoan(db, id);
@@ -293,6 +303,9 @@ export async function buildApp(options: AppOptions) {
         return reply.code(400).send({ error: error instanceof Error ? error.message : "Invalid UTC day timestamp" });
       }
       const loan = await chain.loan(id);
+      if (loan.manager !== adminWallets.get(request)) {
+        return reply.code(403).send({ error: "Wallet is not this loan's manager" });
+      }
       if (loan.phase !== "Active") return reply.code(409).send({ error: "Loan is not active" });
       if (day < loan.first_day) return reply.code(400).send({ error: "Report day is before loan activation" });
       if (weekStart(day) < loan.next_week) return reply.code(409).send({ error: "Week has already been invoiced" });

@@ -124,29 +124,52 @@ export class Jobs {
     for (const id of ids) {
       const loan = await this.chain.loan(id);
       if (loan.phase === "Repaid" && loan.total_claimed === loan.total_paid && !instanceNeedsBump) continue;
-      const keys: xdr.ScVal[] = [
+      let baseNeedsBump = instanceNeedsBump;
+      for (const key of [
         this.dataKey("Loan", [u64(id)]),
         this.dataKey("Lenders", [u64(id)]),
         this.dataKey("OpenWeeks", [u64(id)]),
-      ];
-      for (const lender of await this.chain.lenders(id)) {
-        keys.push(this.dataKey("Position", [u64(id), new Address(lender).toScVal()]));
+      ]) {
+        baseNeedsBump = baseNeedsBump || await this.needsBump(key, rpc.Durability.Persistent);
       }
+      if (baseNeedsBump) await this.queue.enqueue("bump", id, { lenders: [], weeks: [], days: [] });
+
+      const lenders: string[] = [];
+      for (const lender of await this.chain.lenders(id)) {
+        const key = this.dataKey("Position", [u64(id), new Address(lender).toScVal()]);
+        if (await this.needsBump(key, rpc.Durability.Persistent)) lenders.push(lender);
+      }
+      const weeks: number[] = [];
+      const days: number[] = [];
       if (loan.first_day) {
         const today = Math.floor((await this.chain.latestLedgerTime()) / DAY_SECONDS) * DAY_SECONDS;
         for (const day of daysBetween(loan.first_day, today)) {
-          keys.push(this.dataKey("Report", [u64(id), u64(day)]));
+          if (!await this.chain.report(id, day)) continue;
+          const key = this.dataKey("Report", [u64(id), u64(day)]);
+          if (await this.needsBump(key, rpc.Durability.Persistent)) days.push(day);
         }
         for (let week = weekStart(loan.first_day); week < loan.next_week; week += WEEK_SECONDS) {
-          keys.push(this.dataKey("Week", [u64(id), u64(week)]));
+          if (!await this.chain.week(id, week)) continue;
+          const key = this.dataKey("Week", [u64(id), u64(week)]);
+          if (await this.needsBump(key, rpc.Durability.Persistent)) weeks.push(week);
         }
       }
-      let needsBump = instanceNeedsBump;
-      for (const key of keys) {
-        needsBump = needsBump || await this.needsBump(key, rpc.Durability.Persistent);
-        if (needsBump) break;
-      }
-      if (needsBump) await this.queue.enqueue("bump", id);
+      const batches: Array<{ lenders: string[]; weeks: number[]; days: number[] }> = [];
+      let batch = { lenders: [] as string[], weeks: [] as number[], days: [] as number[] };
+      const append = (kind: "lenders" | "weeks" | "days", value: string | number) => {
+        if (batch.lenders.length + batch.weeks.length + batch.days.length === 100) {
+          batches.push(batch);
+          batch = { lenders: [], weeks: [], days: [] };
+        }
+        if (kind === "lenders") batch.lenders.push(String(value));
+        else if (kind === "weeks") batch.weeks.push(Number(value));
+        else batch.days.push(Number(value));
+      };
+      lenders.forEach((value) => append("lenders", value));
+      weeks.forEach((value) => append("weeks", value));
+      days.forEach((value) => append("days", value));
+      if (batch.lenders.length || batch.weeks.length || batch.days.length) batches.push(batch);
+      for (const values of batches) await this.queue.enqueue("bump", id, values);
     }
   }
 

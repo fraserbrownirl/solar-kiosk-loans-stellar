@@ -4,6 +4,15 @@ pub const SCALE: i128 = 1_000_000_000_000_000_000;
 pub const DAY: u64 = 86_400;
 pub const WEEK: u64 = 604_800;
 pub const GRACE: u64 = 172_800;
+pub const PUBLIC_CLOSE_DELAY: u64 = 14 * DAY;
+pub const MAX_BACKFILL: u64 = 28 * DAY;
+pub const DISBURSE_WINDOW: u64 = 7 * DAY;
+pub const MAX_FUNDING_WINDOW: u64 = 90 * DAY;
+pub const MIN_CONTRIBUTION: i128 = 1_000_000;
+pub const MAX_LENDERS: u32 = 100;
+pub const MAX_BUMP_KEYS: u32 = 100;
+pub const MAX_RETURN_BPS: u32 = 10_000;
+pub const MAX_HOURLY_WH: u32 = 1_000_000;
 pub const MONDAY_EPOCH: u64 = 345_600;
 
 pub fn day_start(timestamp: u64) -> u64 {
@@ -65,6 +74,8 @@ pub struct Loan {
     pub phase: Phase,
     pub raised: i128,
     pub total_owed: i128,
+    pub funded_at: u64,
+    pub activated_at: u64,
     pub first_day: u64,
     pub next_week: u64,
     pub total_invoiced: i128,
@@ -80,6 +91,7 @@ pub struct Position {
     pub contributed: i128,
     pub index: i128,
     pub pending_scaled: i128,
+    pub claimed: i128,
     pub refunded: bool,
 }
 
@@ -104,6 +116,7 @@ pub struct WeekInvoice {
 pub struct WeekSettlement {
     pub week: u64,
     pub amount: i128,
+    pub paid: i128,
 }
 
 #[contracttype]
@@ -145,6 +158,7 @@ pub struct ContributedEvent {
     pub lender: Address,
     pub amount: i128,
     pub raised: i128,
+    pub contributed: i128,
 }
 
 #[contractevent(topics = ["Funded"])]
@@ -170,6 +184,7 @@ pub struct RefundedEvent {
     pub loan_id: u64,
     pub lender: Address,
     pub amount: i128,
+    pub raised: i128,
 }
 
 #[contractevent(topics = ["Disbursed"])]
@@ -207,6 +222,7 @@ pub struct WeekInvoicedEvent {
     pub week: u64,
     pub invoice: WeekInvoice,
     pub next_week: u64,
+    pub total_invoiced: i128,
 }
 
 #[contractevent(topics = ["Paid"])]
@@ -228,6 +244,22 @@ pub struct RepaidEvent {
     pub total_paid: i128,
 }
 
+#[contractevent(topics = ["OwnerSet"])]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OwnerSetEvent {
+    #[topic]
+    pub loan_id: u64,
+    pub owner: Address,
+}
+
+#[contractevent(topics = ["LoanUpdated"])]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LoanUpdatedEvent {
+    #[topic]
+    pub loan_id: u64,
+    pub loan: Loan,
+}
+
 #[contractevent(topics = ["Claimed"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ClaimedEvent {
@@ -235,5 +267,6 @@ pub struct ClaimedEvent {
     pub loan_id: u64,
     pub lender: Address,
     pub amount: i128,
+    pub claimed: i128,
     pub total_claimed: i128,
 }

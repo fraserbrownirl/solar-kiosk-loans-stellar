@@ -41,9 +41,15 @@ impl Fixture<'_> {
             .address();
         let token = token::Client::new(&env, &token_address);
         let token_admin = token::StellarAssetClient::new(&env, &token_address);
-        let contract_id = env.register(SolarKioskLoans, ());
+        let contract_id = env.register(
+            SolarKioskLoans,
+            (
+                owner.clone(),
+                token_address.clone(),
+                vec![&env, admin.clone()],
+            ),
+        );
         let client = SolarKioskLoansClient::new(&env, &contract_id);
-        client.init(&owner, &token_address, &vec![&env, admin.clone()]);
         Self {
             env,
             client,
@@ -233,16 +239,8 @@ fn payments_settle_open_weeks_oldest_first() {
 }
 
 #[test]
-fn admins_are_validated_and_removed_managers_keep_existing_loans() {
+fn admins_are_validated_and_removed_managers_can_be_replaced() {
     let fixture = Fixture::new();
-    assert_eq!(
-        fixture.client.try_init(
-            &fixture.owner,
-            &fixture.token.address,
-            &vec![&fixture.env, fixture.admin.clone()]
-        ),
-        Err(Ok(contract_error(ContractError::AlreadyInitialized)))
-    );
     assert_eq!(
         fixture.client.try_set_admins(&Vec::new(&fixture.env)),
         Err(Ok(contract_error(ContractError::InvalidInput)))
@@ -266,6 +264,13 @@ fn admins_are_validated_and_removed_managers_keep_existing_loans() {
             .try_create_loan(&fixture.admin, &fixture.terms()),
         Err(Ok(contract_error(ContractError::Unauthorized)))
     );
+    assert_eq!(
+        fixture.client.try_disburse(&id),
+        Err(Ok(contract_error(ContractError::Unauthorized)))
+    );
+    fixture
+        .client
+        .set_manager(&fixture.owner, &id, &fixture.owner);
     fixture.client.disburse(&id);
     assert_eq!(fixture.client.get_loan(&id).phase, Phase::Disbursed);
 }
@@ -303,16 +308,18 @@ fn funding_validation_rejects_bad_terms_amounts_and_deadlines() {
         fixture.client.try_contribute(&fixture.lenders[0], &id, &0),
         Err(Ok(contract_error(ContractError::InvalidInput)))
     );
-    fixture.token_admin.mint(&fixture.lenders[0], &PRINCIPAL);
     assert_eq!(
-        fixture
-            .client
-            .try_contribute(&fixture.lenders[0], &id, &(PRINCIPAL + 1)),
-        Err(Ok(contract_error(ContractError::FundingCapExceeded)))
+        fixture.client.try_contribute(&fixture.lenders[0], &id, &1),
+        Err(Ok(contract_error(ContractError::InvalidInput)))
     );
     fixture
+        .token_admin
+        .mint(&fixture.lenders[0], &(PRINCIPAL + 1));
+    fixture
         .client
-        .contribute(&fixture.lenders[0], &id, &PRINCIPAL);
+        .contribute(&fixture.lenders[0], &id, &(PRINCIPAL + 1));
+    assert_eq!(fixture.client.get_loan(&id).raised, PRINCIPAL);
+    assert_eq!(fixture.token.balance(&fixture.lenders[0]), 1);
     assert_eq!(
         fixture.client.try_contribute(&fixture.lenders[0], &id, &1),
         Err(Ok(contract_error(ContractError::InvalidPhase)))
@@ -368,12 +375,10 @@ fn report_validation_enforces_time_week_and_reading_rules() {
     fixture
         .client
         .submit_report(&id, &day, &fixture.readings(1));
-    assert_eq!(
-        fixture
-            .client
-            .try_submit_report(&id, &day, &fixture.readings(1)),
-        Err(Ok(contract_error(ContractError::ReportExists)))
-    );
+    fixture
+        .client
+        .submit_report(&id, &day, &fixture.readings(2));
+    assert_eq!(fixture.client.get_report(&id, &day).wh_total, 48);
     fixture.client.close_week(&id, &test_week(day));
     assert_eq!(
         fixture
@@ -426,7 +431,7 @@ fn payment_and_claim_validation_reject_unauthorised_and_invalid_amounts() {
     );
     assert_eq!(
         fixture.client.try_pay(&fixture.lenders[0], &id, &1),
-        Err(Ok(contract_error(ContractError::Unauthorized)))
+        Err(Ok(contract_error(ContractError::Overpayment)))
     );
     let day = fixture.first_day();
     fixture
@@ -463,7 +468,12 @@ fn views_and_bump_expose_state_without_changing_it() {
         10_000_000
     );
     let before = fixture.client.get_loan(&id);
-    fixture.client.bump(&id);
+    fixture.client.bump(
+        &id,
+        &vec![&fixture.env, fixture.lenders[0].clone()],
+        &Vec::new(&fixture.env),
+        &Vec::new(&fixture.env),
+    );
     assert_eq!(fixture.client.get_loan(&id), before);
 }
 
@@ -480,12 +490,127 @@ fn checked_arithmetic_reverts_overflow() {
 }
 
 #[test]
+fn funded_loans_can_be_refunded_after_the_disbursement_window() {
+    let fixture = Fixture::new();
+    let id = fixture.create();
+    fixture.fund(id);
+    fixture.set_time(BASE + DISBURSE_WINDOW);
+    assert_eq!(
+        fixture.client.try_refund(&fixture.lenders[0], &id),
+        Err(Ok(contract_error(ContractError::InvalidPhase)))
+    );
+    fixture.set_time(BASE + DISBURSE_WINDOW + 1);
+    fixture.client.refund(&fixture.lenders[0], &id);
+    assert_eq!(fixture.token.balance(&fixture.lenders[0]), 20_000_000);
+    assert_eq!(fixture.client.get_loan(&id).raised, 100_000_000);
+}
+
+#[test]
+fn activation_bounds_reject_far_past_and_future_dates() {
+    let fixture = Fixture::new();
+    let id = fixture.create();
+    fixture.fund(id);
+    fixture.client.disburse(&id);
+    assert_eq!(
+        fixture.client.try_activate(&id, &MONDAY_EPOCH),
+        Err(Ok(contract_error(ContractError::InvalidInput)))
+    );
+    let future = (BASE / DAY + 1) * DAY;
+    assert_eq!(
+        fixture.client.try_activate(&id, &future),
+        Err(Ok(contract_error(ContractError::InvalidInput)))
+    );
+    fixture.client.activate(&id, &fixture.first_day());
+    assert_eq!(fixture.client.get_loan(&id).activated_at, BASE);
+}
+
+#[test]
+fn close_week_requires_reporter_until_the_public_delay() {
+    let fixture = Fixture::new();
+    let id = fixture.create();
+    fixture.activate(id);
+    let first_week = test_week(fixture.first_day());
+    fixture.client.close_week(&id, &first_week);
+    assert!(fixture
+        .env
+        .auths()
+        .iter()
+        .any(|(address, _)| *address == fixture.reporter));
+    fixture.set_time(BASE + PUBLIC_CLOSE_DELAY);
+    fixture.client.close_week(&id, &(first_week + WEEK));
+    assert!(fixture.env.auths().is_empty());
+}
+
+#[test]
+fn final_repayment_distributes_all_rounding_units_and_accepts_a_third_party_payer() {
+    let fixture = Fixture::new();
+    let mut terms = fixture.terms();
+    terms.principal = 30_000_001;
+    let id = fixture.client.create_loan(&fixture.admin, &terms);
+    fixture.mint_and_contribute(&fixture.lenders[0], id, 10_000_000);
+    fixture.mint_and_contribute(&fixture.lenders[1], id, 10_000_000);
+    fixture.mint_and_contribute(&fixture.lenders[2], id, 10_000_001);
+    fixture.client.disburse(&id);
+    fixture.client.activate(&id, &fixture.first_day());
+    let day = fixture.first_day();
+    fixture
+        .client
+        .submit_report(&id, &day, &fixture.readings(10_000));
+    fixture.client.close_week(&id, &test_week(day));
+    let total_owed = fixture.client.get_loan(&id).total_owed;
+    fixture.token_admin.mint(&fixture.lenders[0], &total_owed);
+    fixture.client.pay(&fixture.lenders[0], &id, &total_owed);
+    for lender in fixture.lenders.iter() {
+        fixture.client.claim(lender, &id);
+    }
+    let loan = fixture.client.get_loan(&id);
+    assert_eq!(loan.total_claimed, total_owed);
+    assert_eq!(fixture.token.balance(&fixture.client.address), 0);
+}
+
+#[test]
+fn admins_can_rotate_stuck_roles_and_cancel_before_disbursement() {
+    let fixture = Fixture::new();
+    let id = fixture.create();
+    let replacement = Address::generate(&fixture.env);
+    fixture
+        .client
+        .set_reporter(&fixture.admin, &id, &replacement);
+    assert_eq!(fixture.client.get_loan(&id).terms.reporter, replacement);
+    fixture.client.cancel_loan(&fixture.admin, &id);
+    assert_eq!(fixture.client.get_loan(&id).phase, Phase::Refunding);
+    fixture.client.set_owner(&replacement);
+    assert_eq!(fixture.client.owner(), replacement);
+}
+
+#[test]
+fn bump_rejects_oversized_batches() {
+    let fixture = Fixture::new();
+    let id = fixture.create();
+    let days = Vec::from_array(&fixture.env, [0_u64; 101]);
+    assert_eq!(
+        fixture
+            .client
+            .try_bump(&id, &Vec::new(&fixture.env), &Vec::new(&fixture.env), &days,),
+        Err(Ok(contract_error(ContractError::InvalidInput)))
+    );
+}
+
+#[test]
 fn shared_time_vectors_match_the_contract_constants() {
     let vectors: serde_json::Value =
         serde_json::from_str(include_str!("../../test-vectors/time.json")).unwrap();
     assert_eq!(DAY, vectors["constants"]["day"].as_u64().unwrap());
     assert_eq!(WEEK, vectors["constants"]["week"].as_u64().unwrap());
     assert_eq!(GRACE, vectors["constants"]["grace"].as_u64().unwrap());
+    assert_eq!(
+        PUBLIC_CLOSE_DELAY,
+        vectors["constants"]["publicCloseDelay"].as_u64().unwrap()
+    );
+    assert_eq!(
+        MAX_BACKFILL,
+        vectors["constants"]["maxBackfill"].as_u64().unwrap()
+    );
     assert_eq!(
         MONDAY_EPOCH,
         vectors["constants"]["mondayEpoch"].as_u64().unwrap()
