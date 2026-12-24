@@ -37,7 +37,7 @@ services:
       JOBS_ENABLED: ${JOBS_ENABLED:-false}
       JWT_SECRET: ${JWT_SECRET:-local-demo-jwt-secret-change-before-production}
       ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:5173}
-      NODE_ENV: production
+      NODE_ENV: ${NODE_ENV:-development}
     ports:
       - "3001:3001"
     depends_on:
@@ -55,7 +55,7 @@ services:
       dockerfile: apps/web/Dockerfile
     environment:
       API_PROXY_TARGET: http://api:3001
-      NODE_ENV: production
+      NODE_ENV: ${NODE_ENV:-development}
     ports:
       - "5173:5173"
     depends_on:

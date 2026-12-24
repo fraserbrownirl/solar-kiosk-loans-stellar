@@ -22,7 +22,7 @@ The public source includes the Soroban contract, TypeScript API, PostgreSQL inde
 
 Verified locally: contract, shared, backend, and frontend test suites, all TypeScript builds, and the release WASM build. The testnet 5 USDC lifecycle succeeded on loan `#6` of the audited contract: `62,500,000` base units paid and all `62,500,000` base units claimed. Seeded loans also exist on VRM demo sites `209689`, `219742`, and `374891`. The evidence file links every deployment, contribution, report, invoice, payment, and claim transaction.
 
-[Watch the 149-second narrated testnet demo](demo/testnet-demo.mp4) and [read or edit its script](demo/hackathon-demo-script.md). The video covers the energy-to-repayment mechanism, completed loan #6, public Stellar evidence, architecture, and the one-command demo. No mainnet deployment is claimed yet.
+[Watch the 195-second narrated testnet demo](demo/testnet-demo.mp4) and [read or edit its script](demo/hackathon-demo-script.md). The video covers the energy-to-repayment mechanism, completed loan #6, public Stellar evidence, architecture, and the one-command demo. No mainnet deployment is claimed yet.
 
 ## Architecture
 
@@ -192,7 +192,7 @@ npm run e2e
 
 ## Implementation choices where the PRD is silent
 
-- The local demo uses Vite’s development server behind the `/api` proxy; production hosting should serve `apps/web/dist` and proxy the API with the same origin policy.
+- The local demo uses Vite’s production preview server behind the `/api` proxy; production hosting should serve `apps/web/dist` and proxy the API with the same origin policy.
 - API jobs are opt-in so a judge can run a read-only demo without holding a reporter secret. Production reporting uses exactly one API replica.
 - Reporter transactions require a default minimum of 5 XLM and five-minute time bounds. All are serialized through PostgreSQL, with the signed envelope and hash saved before submission.
 - VRM energy chart responses are cached for 15 minutes and ranges are limited to one year. Reporter submissions never use cached or simulated VRM values.

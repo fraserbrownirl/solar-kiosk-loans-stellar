@@ -1,7 +1,7 @@
 # Light Up Africa — hackathon demo script
 
 **Video:** `demo/testnet-demo.mp4`  
-**Duration:** 2 minutes 29 seconds  
+**Duration:** 3 minutes 15 seconds<br>
 **Format:** 1440 × 810, H.264 with burned-in captions. Fraser narrates.
 **Audience:** Stellar Hacks: Full Orbit judges  
 **Source requirements:** [Official hackathon rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules)
