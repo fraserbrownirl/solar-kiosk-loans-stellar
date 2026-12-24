@@ -30,11 +30,11 @@ const initialConfig = config();
 if (!initialConfig.contractId) initialConfig.contractId = initialConfig.token.sac;
 const initialChain = new StellarService(initialConfig);
 const uploaded = await uploadWasm(initialChain.rpc, owner, initialConfig.networkPassphrase, wasm);
-const deployed = await deployContract(initialChain, owner, uploaded.wasmHash, [
-  new Address(owner.publicKey()).toScVal(),
-  new Address(initialConfig.token.sac).toScVal(),
-  adminsScVal([admin.publicKey()]),
-]);
+const deployed = await deployContract(initialChain, owner, uploaded.wasmHash, {
+  owner: new Address(owner.publicKey()).toScVal(),
+  token: new Address(initialConfig.token.sac).toScVal(),
+  admins: adminsScVal([admin.publicKey()]),
+});
 const configured = config();
 configured.contractId = deployed.contractId;
 configured.reporterAddress = reporter.publicKey();

@@ -30,5 +30,5 @@ it("shows the completed static view for reduced motion without a wallet or API",
   render(<EnergyRepayment code="USDC" />);
   expect(screen.getByRole("img")).toHaveAccessibleName(/40.000 kWh weekly output, invoice 4.00 USDC, operator paid 4.00 USDC, 4.00 USDC available to claim/);
   expect(screen.queryByRole("button", { name: /connect wallet/i })).not.toBeInTheDocument();
-  expect(screen.getByText(/Stellar testnet · Loan #5 · Test USDC · Victron demo data/)).toBeInTheDocument();
+  expect(screen.getByText(/Stellar testnet · Loan #\d+ · Test USDC · Victron demo data/)).toBeInTheDocument();
 });

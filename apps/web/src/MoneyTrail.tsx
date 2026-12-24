@@ -8,8 +8,13 @@ interface EvidenceTransaction {
   explorer: string;
 }
 
+const loanId = (evidence.transactions as EvidenceTransaction[]).reduce<string | null>((latest, transaction) => {
+  const match = transaction.step.match(/^Create E2E loan #(\d+)$/);
+  return match?.[1] ?? latest;
+}, null) ?? "";
+
 const transactions = (evidence.transactions as EvidenceTransaction[])
-  .filter((transaction) => /loan #5\b/.test(transaction.step));
+  .filter((transaction) => transaction.step.includes(`loan #${loanId}`));
 
 const groups = {
   funding: transactions.filter((transaction) => /Create E2E|contributes/.test(transaction.step)),
@@ -41,9 +46,9 @@ export function MoneyTrail() {
     <div className="money-trail">
       <div className="money-heading">
         <div><p className="eyebrow">Follow the money</p><h2>A completed loan, transaction by transaction</h2></div>
-        <span>Stellar testnet · Loan #5 · Test USDC · Victron demo data</span>
+        <span>Stellar testnet · Loan #{loanId} · Test USDC · Victron demo data</span>
       </div>
-      <div className="money-summary" aria-label="Loan 5 summary">
+      <div className="money-summary" aria-label={`Loan ${loanId} summary`}>
         <div><small>Principal</small><strong>{formatToken("50000000")} USDC</strong></div>
         <div><small>Fixed return</small><strong>25%</strong></div>
         <div><small>Total paid</small><strong>{formatToken("62500000")} USDC</strong></div>

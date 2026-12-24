@@ -141,7 +141,7 @@ export async function deployContract(
   chain: StellarService,
   owner: Keypair,
   wasmHash: string,
-  constructorArgs: xdr.ScVal[] = [],
+  constructorArgs: Record<string, xdr.ScVal> | null = null,
 ): Promise<{ contractId: string; hash: string }> {
   const assembled = await contract.Client.deploy(constructorArgs, {
     wasmHash,
