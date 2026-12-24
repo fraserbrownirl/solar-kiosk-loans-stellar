@@ -17,7 +17,7 @@ Preserve current working-tree edits, hero headline, animated map, satellite link
 
 ## P0 — Follow the money
 
-Add **Follow the money** inside the disclosure. Render a read-only timeline labelled **Stellar testnet · Loan #5 · Test USDC · Victron demo data**. Use `deployments/testnet.json` transaction records filtered to loan #5. Group funding, supplier disbursement, activation, 14 backfilled reports, week close, payment and three claims. Link each recorded hash via its stored explorer URL. Collapse report details.
+Add **Follow the money** inside the disclosure. Render a read-only timeline labelled with the latest completed E2E loan in `deployments/testnet.json`, the test network, test USDC and Victron demo data. Filter the evidence to that loan. Group funding, supplier disbursement, activation, backfilled reports, week close, payment and three claims. Link each recorded hash via its stored explorer URL. Collapse report details.
 
 Show 5.00 principal, 25% fixed return, 6.25 paid, claims of 1.25 / 2.50 / 2.50, zero outstanding. Validate terms against `scripts/e2e.ts`. Keep replay independent of current network, wallet and API availability. Never attach the illustrative 40 kWh to this loan.
 

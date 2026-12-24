@@ -20,9 +20,9 @@ The public source includes the Soroban contract, TypeScript API, PostgreSQL inde
 | Stellar testnet | Circle test USDC | [`CB55XBYX5S7ZCB4CG6UJ7EUASB632NPN7AD23J4D4JXRUK733HROLGQ5`](https://stellar.expert/explorer/testnet/contract/CB55XBYX5S7ZCB4CG6UJ7EUASB632NPN7AD23J4D4JXRUK733HROLGQ5) | [`deployments/testnet.json`](deployments/testnet.json) |
 | Stellar mainnet | USDT0 | Pending mainnet deployment | `deployments/mainnet.json` after deployment |
 
-Verified locally: contract, shared, backend, and frontend test suites, all TypeScript builds, and the release WASM build. The testnet 5 USDC lifecycle succeeded on loan `#4` of the audited contract: `62,500,000` base units paid and all `62,500,000` base units claimed. Seeded loans also exist on VRM demo sites `209689`, `219742`, and `374891`. The evidence file links every deployment, contribution, report, invoice, payment, and claim transaction.
+Verified locally: contract, shared, backend, and frontend test suites, all TypeScript builds, and the release WASM build. The testnet 5 USDC lifecycle succeeded on loan `#6` of the audited contract: `62,500,000` base units paid and all `62,500,000` base units claimed. Seeded loans also exist on VRM demo sites `209689`, `219742`, and `374891`. The evidence file links every deployment, contribution, report, invoice, payment, and claim transaction.
 
-[Watch the 149-second narrated testnet demo](demo/testnet-demo.mp4) and [read or edit its script](demo/hackathon-demo-script.md). The video covers the energy-to-repayment mechanism, completed loan #5, public Stellar evidence, architecture, and the one-command demo. No mainnet deployment is claimed yet.
+[Watch the 149-second narrated testnet demo](demo/testnet-demo.mp4) and [read or edit its script](demo/hackathon-demo-script.md). The video covers the energy-to-repayment mechanism, completed loan #6, public Stellar evidence, architecture, and the one-command demo. No mainnet deployment is claimed yet.
 
 ## Architecture
 
@@ -94,7 +94,7 @@ npm ci
    npm run e2e
    ```
 
-   The end-to-end run creates a 5 USDC loan on VRM site `209689`, fills it from three lenders, disburses to the supplier, activates two weeks in the past, uses the backend reporter and closer for VRM backfill and invoicing, pays the operator invoice, claims for every lender, and verifies final on-chain totals.
+   The end-to-end run creates a 5 USDC loan on VRM site `209689` with a default test rate of 0.2 USDC/kWh, fills it from three lenders, disburses to the supplier, activates two weeks in the past, uses the backend reporter and closer for VRM backfill and invoicing, pays the operator invoice, claims for every lender, and verifies final on-chain totals. Set `E2E_RATE_PER_KWH` to override the rate, or `E2E_LOAN_ID` to reverify an existing loan without creating another.
 
 ### One-command demo
 
@@ -147,7 +147,7 @@ The mainnet run uses 5 USDT0 and records the fill, disbursement, activation/back
 | `ALLOWED_ORIGIN` | `http://localhost:5173` | Deployed frontend origin |
 | `ALLOW_MAINNET` | `false` | `true` only for intentional real-funds runs |
 
-The role secrets are `OWNER_SECRET_KEY`, `ADMIN_SECRET_KEY`, `REPORTER_SECRET_KEY`, `LENDER_1_SECRET_KEY`, `LENDER_2_SECRET_KEY`, `LENDER_3_SECRET_KEY`, `OPERATOR_SECRET_KEY`, and `SUPPLIER_SECRET_KEY`. Optional overrides include `WASM_PATH`, `VRM_DEMO_SITES`, `SEED_PRINCIPAL`, `SEED_RATE_PER_KWH`, `E2E_LOAN_ID`, `PORT`, `HOST`, `LOG_LEVEL`, and `API_PROXY_TARGET`.
+The role secrets are `OWNER_SECRET_KEY`, `ADMIN_SECRET_KEY`, `REPORTER_SECRET_KEY`, `LENDER_1_SECRET_KEY`, `LENDER_2_SECRET_KEY`, `LENDER_3_SECRET_KEY`, `OPERATOR_SECRET_KEY`, and `SUPPLIER_SECRET_KEY`. Optional overrides include `WASM_PATH`, `VRM_DEMO_SITES`, `SEED_PRINCIPAL`, `SEED_RATE_PER_KWH`, `E2E_LOAN_ID`, `E2E_RATE_PER_KWH`, `PORT`, `HOST`, `LOG_LEVEL`, and `API_PROXY_TARGET`.
 
 At startup, the backend derives the SAC from code plus issuer, compares it with `TOKEN_SAC`, and compares it with the token returned by the deployed contract. The frontend performs the same three-way check and verifies the wallet and RPC passphrases before building any transaction. Any mismatch stops startup or transaction construction.
 

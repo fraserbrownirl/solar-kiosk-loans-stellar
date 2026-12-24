@@ -118,12 +118,24 @@ describe("VRM daily reports", () => {
 
 describe("live Victron demo API", () => {
   it.skipIf(process.env.LIVE_VRM_TEST !== "1")(
-    "reads a real demo installation",
+    "reads and validates a complete real demo day",
     async () => {
       const client = new VrmClient({ mode: "demo" });
-      const stats = await client.hourlyStats("209689", 1_767_225_600, 1_767_312_000);
-      expect(stats).not.toBeNull();
-      expect(Array.isArray(stats?.records?.kwh)).toBe(true);
+      const stats = await client.hourlyStats("209689", DAY, DAY + DAY_SECONDS);
+      const points = stats?.records?.kwh ?? [];
+      expect(points.length).toBeGreaterThan(0);
+      for (const [timestamp, kwh] of points) {
+        expect(Number.isFinite(timestamp)).toBe(true);
+        expect(Number.isFinite(kwh)).toBe(true);
+        expect(kwh).toBeGreaterThanOrEqual(0);
+      }
+      const report = parseDailyVrmResponse(stats, DAY);
+      expect(report.kind).toBe("report");
+      expect(report.readings).toHaveLength(24);
+      expect(report.readings.every((reading) => Number.isInteger(reading) && reading >= 0)).toBe(true);
+      expect(report.whTotal).toBeGreaterThan(0n);
+      expect(report.latestDataAt).toBeGreaterThanOrEqual(DAY + DAY_SECONDS);
+      console.info(`[live-vrm] site 209689: ${points.length} points, 24 hourly readings, ${report.whTotal} Wh`);
     },
     30_000,
   );

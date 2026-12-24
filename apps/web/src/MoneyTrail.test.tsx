@@ -10,6 +10,7 @@ const loanId = evidence.transactions.reduce<string | null>((latest, transaction)
 }, null) ?? "";
 const transactions = evidence.transactions.filter((transaction) => transaction.step.includes(`loan #${loanId}`));
 const close = transactions.find((transaction) => transaction.step.startsWith("Close and invoice"))!;
+const reportCount = transactions.filter((transaction) => transaction.step.startsWith("Submit VRM report")).length;
 
 afterEach(cleanup);
 
@@ -17,7 +18,7 @@ describe("testnet money trail", () => {
   it("renders the latest completed loan and all report links from stored evidence", () => {
     render(<MoneyTrail />);
     expect(screen.getByText(`Stellar testnet · Loan #${loanId} · Test USDC · Victron demo data`)).toBeInTheDocument();
-    expect(screen.getByText(/14 backfilled daily reports/)).toBeInTheDocument();
+    expect(screen.getByText(`${reportCount} backfilled daily reports`)).toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(transactions.length);
     expect(screen.getByText("6.25 USDC")).toBeInTheDocument();
     expect(screen.getByText("1.25")).toBeInTheDocument();

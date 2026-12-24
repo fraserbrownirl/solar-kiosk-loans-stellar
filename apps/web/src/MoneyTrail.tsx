@@ -64,7 +64,7 @@ export function MoneyTrail() {
       <MoneyGroup title="Supplier disbursement" records={groups.disbursement} />
       <MoneyGroup title="Activation and historical VRM backfill" records={groups.activation} />
       <details className="money-group money-reports">
-        <summary>14 backfilled daily reports <span>{groups.reports.length} transactions</span></summary>
+        <summary>{groups.reports.length} backfilled daily reports <span>{groups.reports.length} transactions</span></summary>
         <TransactionRows records={groups.reports} />
       </details>
       <MoneyGroup title="Week closes and invoices" records={groups.closes} />

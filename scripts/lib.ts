@@ -28,6 +28,16 @@ export interface Evidence {
   sourceCommit?: string;
   transactions: Array<{ step: string; hash: string; explorer: string }>;
   loans?: Record<string, { vrmSiteId: string; createTx: string }>;
+  verification?: {
+    loanId: string;
+    reportCount: number;
+    weekCount: number;
+    contributions: string[];
+    claims: string[];
+    totalPaid: string;
+    totalClaimed: string;
+    verifiedAt: string;
+  };
 }
 
 export function loadEnv(): void {
@@ -88,7 +98,9 @@ export function saveEvidence(evidence: Evidence): void {
 }
 
 export function record(evidence: Evidence, step: string, hash: string, configValue: PublicConfig): void {
-  evidence.transactions.push({ step, hash, explorer: `${configValue.explorerUrl}/tx/${hash}` });
+  if (!evidence.transactions.some((transaction) => transaction.step === step && transaction.hash === hash)) {
+    evidence.transactions.push({ step, hash, explorer: `${configValue.explorerUrl}/tx/${hash}` });
+  }
   saveEvidence(evidence);
 }
 

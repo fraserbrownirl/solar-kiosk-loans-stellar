@@ -6,7 +6,7 @@
 **Audience:** Stellar Hacks: Full Orbit judges  
 **Source requirements:** [Official hackathon rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules)
 
-The official rules make the demo video optional. This cut prioritizes the scoring criteria: working product, innovation, market fit, and code quality. All product claims are tied to the running app, public repository, or stored Stellar testnet evidence. The animated marketplace map is identified as a simulation; the Victron demo telemetry and loan #5 transactions are real testnet data. Mainnet is described as pending.
+The official rules make the demo video optional. This cut prioritizes the scoring criteria: working product, innovation, market fit, and code quality. All product claims are tied to the running app, public repository, or stored Stellar testnet evidence. The animated marketplace map is identified as a simulation; the Victron demo telemetry and loan #6 transactions are real testnet data. Mainnet is described as pending.
 
 ## Scene 1a — Title and proposition
 
@@ -26,7 +26,7 @@ Light Up Africa supports the financing of solar kiosk energy hubs in Africa. It 
 
 **Narration:**
 
-The crowdfunding site allows funders anywhere in the world to discover opportunities to support new solar kiosks in Africa. Solar output is a revenue equivalent; it is measurable and something that supporters can monitor day-to-day to understand the health of the micro-entreprise they supported. The amount of kilowatthours measured by a Victron controller determines daily reports on Stellar and generate the weekly repayment. After the operator pays, each lender’s share becomes available to claim.
+The crowdfunding site allows funders anywhere in the world to discover opportunities to support new solar kiosks in Africa. Solar output is a transparent repayment signal: it is measurable, and supporters can monitor it day to day to understand the health of the micro-enterprise they supported. The kilowatt-hours measured by a Victron controller determine the daily reports on Stellar and generate the weekly repayment. After the operator pays, each lender’s share becomes available to claim.
 
 ## Scene 3 — Follow the money
 
@@ -38,11 +38,11 @@ Here we reconstruct a completed loan for demo purposes. It shows five test USDC 
 
 ## Scene 4 — Loan page and Victron evidence
 
-**Visual:** Open loan #5. Show the weekly invoice, report provenance, twenty-four-hour chart, weekly totals, and zero outstanding. Open the hypothetical economics disclosure briefly.
+**Visual:** Open loan #6. Show the weekly invoice, report provenance, twenty-four-hour chart, weekly totals, and zero outstanding. Open the hypothetical economics disclosure briefly.
 
 **Narration:**
 
-On the loan page, the latest historical Victron report has twenty-four hourly UTC readings and a submission transaction. Weekly invoices use recorded energy, the fixed rate per kilowatt hour, and the contract’s cap. As you can see, loan five is fully repaid with zero outstanding.
+On the loan page, the latest historical Victron report has twenty-four hourly UTC readings and a submission transaction. Weekly invoices use recorded energy, the fixed rate per kilowatt hour, and the contract’s cap. As you can see, loan six is fully repaid with zero outstanding.
 
 ## Scene 5 — Public Stellar verification
 
