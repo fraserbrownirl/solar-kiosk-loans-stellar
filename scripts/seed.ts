@@ -29,6 +29,8 @@ const db = new Database(process.env.DATABASE_URL ?? "postgres://solar:solar@loca
 await db.migrate();
 evidence.loans ??= {};
 const sites = (process.env.VRM_DEMO_SITES ?? "209689,219742,374891").split(",");
+const dataSource = process.env.VRM_DATA_SOURCE ?? "vrm";
+if (dataSource !== "vrm" && dataSource !== "simulation") throw new Error("VRM_DATA_SOURCE must be vrm or simulation");
 for (const [index, siteId] of sites.entries()) {
   if (Object.values(evidence.loans).some((loan) => loan.vrmSiteId === siteId)) continue;
   const created = await createSeededLoan(chain, db, admin, {
@@ -39,7 +41,7 @@ for (const [index, siteId] of sites.entries()) {
     supplier: supplier.publicKey(),
     operator: operator.publicKey(),
     reporter: reporter.publicKey(),
-  }, metadataFor(siteId, `Solar kiosk demo ${index + 1}`));
+  }, { ...metadataFor(siteId, `Solar kiosk demo ${index + 1}`), data_source: dataSource });
   evidence.loans[created.id] = { vrmSiteId: siteId, createTx: created.hash };
   record(evidence, `Create seeded loan #${created.id} on VRM site ${siteId}`, created.hash, selected);
   console.log(`Seeded loan #${created.id} on VRM site ${siteId}`);

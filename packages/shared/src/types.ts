@@ -9,6 +9,7 @@ export const PHASES = [
 
 export type Phase = (typeof PHASES)[number];
 export type NetworkName = "testnet" | "mainnet";
+export type EnergyDataSource = "vrm" | "simulation";
 
 export interface TokenConfig {
   code: string;
@@ -64,6 +65,7 @@ export interface LoanMetadata {
   photo_url: string;
   kit_description: string;
   vrm_site_id: string;
+  data_source: EnergyDataSource;
   last_vrm_data_at: number | null;
   vrm_error: string | null;
 }
@@ -135,4 +137,5 @@ export interface LoanMetadataInput {
   photo_url: string;
   kit_description: string;
   vrm_site_id: string;
+  data_source?: EnergyDataSource;
 }

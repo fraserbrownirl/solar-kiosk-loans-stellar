@@ -24,6 +24,9 @@
     "seed": "tsx scripts/seed.ts",
     "e2e": "tsx scripts/e2e.ts",
     "demo": "docker compose up --build",
+    "simulation:up": "docker compose -f simulation/docker-compose.yml up -d",
+    "simulation:ids": "bash simulation/ids.sh",
+    "simulation:down": "docker compose -f simulation/docker-compose.yml down",
     "check": "npm run typecheck && npm test && npm run build && npm run contract:test && npm run contract:lint"
   },
   "devDependencies": {

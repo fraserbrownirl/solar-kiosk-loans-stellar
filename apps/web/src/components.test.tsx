@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { EnergyChart, safePhotoUrl } from "./components.js";
+import { DataSourceBadge, EnergyChart, safePhotoUrl } from "./components.js";
 import { KioskIllustration } from "./KioskIllustration.js";
 
 describe("on-chain energy chart", () => {
@@ -30,6 +30,13 @@ describe("report and kiosk fallbacks", () => {
   it("uses the kiosk illustration without replacing supplied photos", () => {
     render(<KioskIllustration />);
     expect(screen.getByRole("img", { name: "Solar kiosk with panels and rechargeable batteries" })).toBeInTheDocument();
+  });
+
+  it("labels synthetic loans and leaves real VRM loans unbadged", () => {
+    const { container, rerender } = render(<DataSourceBadge source="simulation" />);
+    expect(screen.getByText("Synthetic demo")).toBeInTheDocument();
+    rerender(<DataSourceBadge source="vrm" />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("rejects unsafe photo_url values and preserves valid https URLs", () => {

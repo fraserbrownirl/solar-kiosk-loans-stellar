@@ -40,6 +40,7 @@ describe("API row serialization", () => {
     expect(loan.terms.principal).toBe("50000000");
     expect(loan.terms.funding_deadline).toBe(1767225600);
     expect(loan.arrears).toBe("1500000");
+    expect(loan.data_source).toBe("vrm");
   });
 
   it("normalizes report and invoice timestamps", () => {

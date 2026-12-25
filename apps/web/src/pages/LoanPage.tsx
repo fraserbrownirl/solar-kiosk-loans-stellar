@@ -4,7 +4,7 @@ import { useParams } from "react-router-dom";
 
 import { EnergyInvoice, invoiceAmount } from "../EnergyInvoice.js";
 import { api } from "../api.js";
-import { Amount, EnergyChart, PhaseBadge, Progress, shortAddress, TransactionLink } from "../components.js";
+import { Amount, DataSourceBadge, EnergyChart, PhaseBadge, Progress, shortAddress, TransactionLink } from "../components.js";
 import { signTransaction, useApp, walletSession } from "../context.js";
 import { useRefresh } from "../hooks.js";
 import { address, friendlyError, i128, u64 } from "../stellar.js";
@@ -70,7 +70,7 @@ export function LoanPage() {
           <h1>{loan.display_name || `Solar kiosk #${loan.id}`}</h1>
           <p className="muted">{loan.description || "Solar battery charging with metered, energy-based repayments."}</p>
         </div>
-        <PhaseBadge phase={loan.phase} />
+        <span className="loan-badges"><PhaseBadge phase={loan.phase} /><DataSourceBadge source={loan.data_source} /></span>
       </div>
       {error && <div className="form-error">The latest refresh failed: {error}</div>}
       <div className="detail-stat-grid">

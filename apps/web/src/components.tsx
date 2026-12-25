@@ -13,6 +13,10 @@ export function PhaseBadge({ phase }: { phase: Phase }) {
   return <span className={`phase phase-${phase.toLowerCase()}`}><span />{phase}</span>;
 }
 
+export function DataSourceBadge({ source }: { source: "vrm" | "simulation" }) {
+  return source === "simulation" ? <span className="simulation-pill">Synthetic demo</span> : null;
+}
+
 export function Progress({ value, label, tone = "solar" }: { value: number; label: string; tone?: "solar" | "green" }) {
   const safe = Math.min(100, Math.max(0, value));
   return (
@@ -45,7 +49,7 @@ export function LoanCard({ loan, tokenCode }: { loan: LoanView; tokenCode: strin
       <Link to={`/loans/${loan.id}`} className="loan-card">
         <div className="loan-photo" style={photoUrl ? { backgroundImage: `url("${photoUrl}")` } : undefined}>
           {!photoUrl && <KioskIllustration />}
-          <PhaseBadge phase={loan.phase} />
+          <span className="loan-badges"><PhaseBadge phase={loan.phase} /><DataSourceBadge source={loan.data_source} /></span>
           <span className="loan-location">{loan.town && loan.country ? `${loan.town}, ${loan.country}` : "Solar charging kiosk"}</span>
         </div>
         <div className="loan-card-body">

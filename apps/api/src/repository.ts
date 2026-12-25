@@ -36,6 +36,7 @@ export function mapLoan(row: Record<string, unknown>): LoanView {
     photo_url: String(row.photo_url),
     kit_description: String(row.kit_description),
     vrm_site_id: String(row.vrm_site_id),
+    data_source: row.data_source === "simulation" ? "simulation" : "vrm",
     last_vrm_data_at: row.last_vrm_data_at === null ? null : Number(row.last_vrm_data_at),
     vrm_error: row.vrm_error === null ? null : String(row.vrm_error),
     arrears: (BigInt(String(row.total_invoiced)) - BigInt(String(row.total_paid))).toString(),
@@ -130,7 +131,7 @@ export async function saveMetadata(
   await client.query(
     `UPDATE loans SET display_name = $2, operator_name = $3, town = $4, country = $5,
       latitude = $6, longitude = $7, description = $8, photo_url = $9,
-      kit_description = $10, vrm_site_id = $11 WHERE id = $1`,
+      kit_description = $10, vrm_site_id = $11, data_source = $12 WHERE id = $1`,
     [
       id,
       input.display_name,
@@ -143,6 +144,7 @@ export async function saveMetadata(
       input.photo_url,
       input.kit_description,
       input.vrm_site_id,
+      input.data_source ?? "vrm",
     ],
   );
 }

@@ -86,6 +86,11 @@ function requiredMetadata(body: Partial<LoanMetadataInput>): LoanMetadataInput {
     }
   }
   assertValidPhotoUrl(body.photo_url!);
+  if (body.data_source !== undefined && body.data_source !== "vrm" && body.data_source !== "simulation") {
+    const error = new Error("data_source must be vrm or simulation") as Error & { statusCode: number };
+    error.statusCode = 400;
+    throw error;
+  }
   if (body.latitude !== undefined && (!Number.isFinite(body.latitude) || body.latitude < -90 || body.latitude > 90)) {
     const error = new Error("latitude must be between -90 and 90") as Error & { statusCode: number };
     error.statusCode = 400;

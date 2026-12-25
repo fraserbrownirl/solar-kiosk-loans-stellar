@@ -36,6 +36,15 @@ Verified locally: contract, shared, backend, and frontend test suites, all TypeS
 
 The contract is the source of truth for time: day `86400`, week `604800`, grace `172800`, and Monday 00:00 UTC when `(t − 345600) % 604800 == 0`. Token amounts use `i128` in Rust, `bigint` in TypeScript, and decimal strings over the API. Floating-point display conversion happens only at the UI edge.
 
+## Synthetic multi-kiosk VRM demo
+
+Three independent synthetic installations can run through the real VRM API, each with its own simulator, logger, and persistent portal ID. See [simulation/README.md](simulation/README.md) for registration and token setup. Synthetic loans are labelled `simulation` in the API and **Synthetic demo** in the UI; they are separate from the real Victron evidence and are never intended for mainnet.
+
+```sh
+npm run simulation:up
+npm run simulation:ids
+```
+
 ## How to run
 
 ### Prerequisites
@@ -140,6 +149,7 @@ The mainnet run uses 5 USDT0 and records the fill, disbursement, activation/back
 | `REPORTER_ADDRESS` | Reporter public key | Reporter public key |
 | `DATABASE_URL` | `postgres://solar:solar@localhost:5432/solar` | Use a separate mainnet database |
 | `VRM_MODE` | `demo` | `production` |
+| `VRM_DATA_SOURCE` | `vrm` or `simulation` | `vrm` |
 | `VRM_ACCESS_TOKEN` | Empty for VRM demo | Required production read-only token |
 | `JOBS_ENABLED` | `false` for read-only demo, `true` for reporting | `true` |
 | `MIN_REPORTER_STROOPS` | `50000000` (5 XLM) | Same default; tune for fees and storage |

@@ -1,0 +1,76 @@
+name: solar-kiosk-simulation
+
+x-simulator-image: &simulator-image
+  image: victronenergy/venus-docker@sha256:41432b730af7e3cb1268713e1f17bf12561d1b662f1b82520b52a9daafdd2882
+  platform: linux/amd64
+  restart: unless-stopped
+
+x-logger-image: &logger-image
+  image: iuri/venus-vrmlogger@sha256:131c62a9bc647bf73b9947a9199ecc427ac198545badedc6e2433984d37434df
+  restart: unless-stopped
+
+services:
+  venus-nakuru:
+    <<: *simulator-image
+    container_name: venus-nakuru
+    command: ["/root/run_with_simulation.sh", "z"]
+    ports:
+      - "127.0.0.1:8080:80"
+      - "127.0.0.1:9001:9001"
+      - "127.0.0.1:1883:1883"
+      - "127.0.0.1:3000:3000"
+  vrm-nakuru:
+    <<: *logger-image
+    container_name: vrm-nakuru
+    mac_address: "02:42:4c:55:41:01"
+    depends_on:
+      - venus-nakuru
+    environment:
+      DBUS_SYSTEM_BUS_ADDRESS: tcp:host=venus-nakuru,port=3000
+    volumes:
+      - nakuru-vrm:/data
+
+  venus-kogelo:
+    <<: *simulator-image
+    container_name: venus-kogelo
+    command: ["/root/run_with_simulation.sh", "q"]
+    ports:
+      - "127.0.0.1:8081:80"
+      - "127.0.0.1:9002:9001"
+      - "127.0.0.1:1884:1883"
+      - "127.0.0.1:3002:3000"
+  vrm-kogelo:
+    <<: *logger-image
+    container_name: vrm-kogelo
+    mac_address: "02:42:4c:55:41:02"
+    depends_on:
+      - venus-kogelo
+    environment:
+      DBUS_SYSTEM_BUS_ADDRESS: tcp:host=venus-kogelo,port=3000
+    volumes:
+      - kogelo-vrm:/data
+
+  venus-mto-wa-mbu:
+    <<: *simulator-image
+    container_name: venus-mto-wa-mbu
+    command: ["/root/run_with_simulation.sh", "bct"]
+    ports:
+      - "127.0.0.1:8082:80"
+      - "127.0.0.1:9003:9001"
+      - "127.0.0.1:1885:1883"
+      - "127.0.0.1:3003:3000"
+  vrm-mto-wa-mbu:
+    <<: *logger-image
+    container_name: vrm-mto-wa-mbu
+    mac_address: "02:42:4c:55:41:03"
+    depends_on:
+      - venus-mto-wa-mbu
+    environment:
+      DBUS_SYSTEM_BUS_ADDRESS: tcp:host=venus-mto-wa-mbu,port=3000
+    volumes:
+      - mto-wa-mbu-vrm:/data
+
+volumes:
+  nakuru-vrm:
+  kogelo-vrm:
+  mto-wa-mbu-vrm:

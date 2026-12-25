@@ -58,6 +58,7 @@ const loan: LoanView = {
   photo_url: "",
   kit_description: "Victron solar kit",
   vrm_site_id: "209689",
+  data_source: "vrm",
   last_vrm_data_at: null,
   vrm_error: null,
   arrears: "0",
