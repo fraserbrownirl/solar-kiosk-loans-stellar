@@ -20,7 +20,7 @@ What lenders have to trust:
 
 - **Admins.** They choose the supplier, and can replace it until the money is sent. A dishonest admin could name themselves.
 - **The reporter.** The contract cannot see the solar panels. It accepts any reading up to 1 MWh per hour. Anyone can compare a report with Victron's own figures on the loan page when the site is public.
-- **The operator.** Nothing on-chain forces an operator to pay an invoice.
+- **The operator.** Nothing on-chain forces an operator to pay an invoice. If they stop, lenders carry the loss.
 - **The token issuer.** USDT0's issuer can claw tokens back, including from the contract.
 
 If a raise fails, or a funded loan is not disbursed within seven days, lenders can withdraw without any admin.
@@ -35,6 +35,6 @@ If a raise fails, or a funded loan is not disbursed within seven days, lenders c
 
 ## Known limits
 
-- **Run one API replica.** The reporter's transactions share one sequence number, and the queue assumes a single worker.
+- **Run one API replica.** The reporter's transactions share one sequence number, and the queue assumes a single worker. At about 5 seconds per report, that is roughly 16,000 kiosks a day. Each loan names its own reporter, so growing past that means running several reporters, which the API does not do yet.
 - **Reports cannot be edited after invoicing.** Testnet loans on real Victron sites before #11 contain readings that counted battery and grid energy as solar. The loan page points this out.
 - **Dependencies.** The API has no known vulnerable runtime dependency, and CI enforces that. `npm audit` still lists some for the web app. They come from the WalletConnect and HOT Wallet modules of `@creit.tech/stellar-wallets-kit`, which this app does not load, so they are installed but not part of the built site.

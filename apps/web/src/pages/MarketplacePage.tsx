@@ -45,8 +45,8 @@ export function MarketplacePage() {
           <span className="eyebrow">Tether · Plan ₿ Forum 2026</span>
           <strong>How a family takes solar power home</strong>
           <span>
-            Paolo Ardoino explains how a monthly battery-swap subscription can bring light and phone
-            charging to homes beyond the grid.
+            Paolo Ardoino describes about 1,500 battery-swap kiosks serving 2 million people, and a
+            plan for 100,000.
           </span>
           <small>
             Light Up Africa has no affiliation with Tether, Paolo Ardoino or the kiosk project he

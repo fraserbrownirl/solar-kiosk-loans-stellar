@@ -201,8 +201,9 @@ export function VictronProof({
       </div>
       {dashboard && isVictronDemoSite(siteId) && (
         <p className="proof-hint">
-          If Victron asks you to log in, choose “Try our free demo”, then open this link again. No
-          account needed.
+          This is Victron’s public demo system, not one of our kiosks. A kiosk needs far less: a
+          solar charge controller and a small cellular link. If Victron asks you to log in, choose
+          “Try our free demo”, then open this link again. No account needed.
         </p>
       )}
     </section>
