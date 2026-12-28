@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { DataSourceBadge, EnergyChart, safePhotoUrl } from "./components.js";
+import { DataSourceBadge, EnergyChart } from "./components.js";
+import { safePhotoUrl } from "./format.js";
 import { KioskIllustration } from "./KioskIllustration.js";
 
 describe("on-chain energy chart", () => {

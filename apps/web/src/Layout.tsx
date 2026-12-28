@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from "react-router-dom";
 
-import { shortAddress } from "./components.js";
 import { useApp } from "./context.js";
+import { shortAddress } from "./format.js";
 
 export function Layout() {
   const { config, address, connect, disconnect, error } = useApp();
@@ -61,7 +61,11 @@ export function Layout() {
         </div>
       )}
       <main className="main-content">
-        <Outlet />
+        {config ? (
+          <Outlet />
+        ) : (
+          !error && <div className="loading">Loading deployment configuration…</div>
+        )}
       </main>
       <footer className="site-footer">
         <div className="brand footer-brand">

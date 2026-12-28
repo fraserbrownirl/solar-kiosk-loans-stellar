@@ -5,10 +5,12 @@ import {
   type LoanView,
   type Phase,
   type ReportView,
+  type WeekView,
 } from "@solar/shared";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { invoiceAmount } from "./EnergyInvoice.js";
+import { invoiceAmount, loanName, loanPlace, safePhotoUrl, utcDate } from "./format.js";
 import { satelliteMapUrl } from "./geo.js";
 import { KioskIllustration } from "./KioskIllustration.js";
 
@@ -71,17 +73,6 @@ export function Progress({
   );
 }
 
-export function safePhotoUrl(raw: string): string | null {
-  if (!raw || /[\s"'()\\<>]/.test(raw)) return null;
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
-    return parsed.href;
-  } catch {
-    return null;
-  }
-}
-
 export function LoanCard({ loan, tokenCode }: { loan: LoanView; tokenCode: string }) {
   const funded = percentage(loan.raised, loan.terms.principal);
   const mapsUrl = satelliteMapUrl(loan.latitude, loan.longitude);
@@ -98,15 +89,13 @@ export function LoanCard({ loan, tokenCode }: { loan: LoanView; tokenCode: strin
             <PhaseBadge phase={loan.phase} />
             <DataSourceBadge source={loan.data_source} />
           </span>
-          <span className="loan-location">
-            {loan.town && loan.country ? `${loan.town}, ${loan.country}` : "Solar charging kiosk"}
-          </span>
+          <span className="loan-location">{loanPlace(loan)}</span>
         </div>
         <div className="loan-card-body">
           <div className="loan-card-heading">
             <div>
               <p className="eyebrow">Loan #{loan.id}</p>
-              <h3>{loan.display_name || `Solar kiosk #${loan.id}`}</h3>
+              <h3>{loanName(loan)}</h3>
             </div>
             <span className="return-pill">{(loan.terms.return_bps / 100).toFixed(0)}% return</span>
           </div>
@@ -137,7 +126,7 @@ export function LoanCard({ loan, tokenCode }: { loan: LoanView; tokenCode: strin
           href={mapsUrl}
           target="_blank"
           rel="noreferrer"
-          aria-label={`Open ${loan.display_name || `loan ${loan.id}`} in Google Maps satellite view`}
+          aria-label={`Open ${loanName(loan)} in Google Maps satellite view`}
         >
           Satellite location ↗
         </a>
@@ -161,14 +150,7 @@ export function EnergyChart({ report }: { report?: ReportView | undefined }) {
       <div className="chart-heading">
         <div>
           <p className="eyebrow">On-chain energy</p>
-          <h3>
-            {new Date(report.day * 1000).toLocaleDateString(undefined, {
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-              timeZone: "UTC",
-            })}
-          </h3>
+          <h3>{utcDate(report.day, "long")}</h3>
         </div>
         <strong>
           {formatKwh(report.wh_total)} <small>kWh</small>
@@ -228,7 +210,7 @@ export function TransactionLink({
   );
 }
 
-export function EmptyState({ title, children }: { title: string; children: React.ReactNode }) {
+export function EmptyState({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="empty-state">
       <span className="empty-icon">→</span>
@@ -238,6 +220,104 @@ export function EmptyState({ title, children }: { title: string; children: React
   );
 }
 
-export function shortAddress(address: string): string {
-  return address ? `${address.slice(0, 5)}…${address.slice(-4)}` : "";
+/** Prompts for a wallet, or for whatever else a page needs before it can show anything. */
+export function ConnectPanel({
+  eyebrow,
+  title,
+  children,
+  action,
+  onAction,
+}: {
+  eyebrow: string;
+  title: string;
+  children: ReactNode;
+  action: string;
+  onAction: () => void;
+}) {
+  return (
+    <div className="panel connect-panel">
+      <p className="eyebrow">{eyebrow}</p>
+      <h1>{title}</h1>
+      {children}
+      <button className="primary-button" onClick={onAction}>
+        {action}
+      </button>
+    </div>
+  );
+}
+
+export function ErrorMessage({ children }: { children: ReactNode }) {
+  if (!children) return null;
+  return (
+    <div className="form-error" role="alert">
+      {children}
+    </div>
+  );
+}
+
+export function ConfirmedTransaction({ hash, explorerUrl }: { hash: string; explorerUrl: string }) {
+  if (!hash) return null;
+  return (
+    <div className="form-success" role="status">
+      Transaction confirmed.{" "}
+      <a href={`${explorerUrl}/tx/${hash}`} target="_blank" rel="noreferrer">
+        View on Stellar Expert ↗
+      </a>
+    </div>
+  );
+}
+
+export function Stat({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="detail-stat">
+      <small>{label}</small>
+      {children}
+    </div>
+  );
+}
+
+/** Weekly invoices; `explorerUrl` adds a column of transaction links. */
+export function InvoiceTable({
+  weeks,
+  code,
+  explorerUrl,
+}: {
+  weeks: WeekView[];
+  code: string;
+  explorerUrl?: string;
+}) {
+  return (
+    <div style={{ overflowX: "auto" }}>
+      <table className="data-table">
+        <thead>
+          <tr>
+            <th>Week starting</th>
+            <th>Solar production</th>
+            <th>Due</th>
+            <th>Paid</th>
+            <th>Outstanding</th>
+            {explorerUrl && <th>Tx</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {weeks.map((week) => (
+            <tr key={week.week}>
+              <td>{utcDate(week.week)}</td>
+              <td>{formatKwh(week.wh_total, 3)} kWh</td>
+              <td>{invoiceAmount(week.due)}</td>
+              <td>{invoiceAmount(week.paid)}</td>
+              <td>
+                {invoiceAmount(week.outstanding)} {code}
+              </td>
+              {explorerUrl && (
+                <td>
+                  <TransactionLink hash={week.tx_hash} explorerUrl={explorerUrl} />
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }

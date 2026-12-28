@@ -1,8 +1,8 @@
 import { formatKwh, parseToken } from "@solar/shared";
 import { useEffect, useState } from "react";
 
-import { invoiceAmount } from "./EnergyInvoice.js";
 import { calculateEnergyInvoice } from "./energy-math.js";
+import { invoiceAmount } from "./format.js";
 import { MoneyTrail } from "./MoneyTrail.js";
 import "./energy-repayment.css";
 
@@ -93,7 +93,12 @@ export function EnergyRepayment({ code }: { code: string }) {
         <svg
           viewBox="0 0 900 390"
           role="img"
-          aria-label={`Illustrative example. ${formatKwh(wh, 3)} kWh weekly output, invoice ${invoiceAmount(invoice)} ${code}, operator paid ${invoiceAmount(paid)} ${code}, ${invoiceAmount(paid)} ${code} available to claim.`}
+          aria-label={[
+            `Illustrative example. ${formatKwh(wh, 3)} kWh weekly output`,
+            `invoice ${invoiceAmount(invoice)} ${code}`,
+            `operator paid ${invoiceAmount(paid)} ${code}`,
+            `${invoiceAmount(paid)} ${code} available to claim.`,
+          ].join(", ")}
         >
           <defs>
             <linearGradient id="panel-fill" x2="0" y2="1">

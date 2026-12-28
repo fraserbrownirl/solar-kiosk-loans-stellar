@@ -2,10 +2,11 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
-import { AppProvider } from "./context.js";
+import { AppProvider } from "./AppProvider.js";
 import { Layout } from "./Layout.js";
-import { AdminPage } from "./pages/AdminPage.js";
-import { LoanPage } from "./pages/LoanPage.js";
+import { AdminPage } from "./pages/admin/AdminPage.js";
+import { OwnerPage } from "./pages/admin/OwnerPage.js";
+import { LoanPage } from "./pages/loan/LoanPage.js";
 import { MarketplacePage } from "./pages/MarketplacePage.js";
 import { OperatorPage } from "./pages/OperatorPage.js";
 import { PortfolioPage } from "./pages/PortfolioPage.js";
@@ -22,6 +23,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/portfolio" element={<PortfolioPage />} />
             <Route path="/operator" element={<OperatorPage />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/admin/owner" element={<OwnerPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

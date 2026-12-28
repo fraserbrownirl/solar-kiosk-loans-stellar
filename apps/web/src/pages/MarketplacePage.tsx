@@ -4,8 +4,8 @@ import { useState } from "react";
 import { SolarHero } from "../SolarHero.js";
 import { EnergyRepayment } from "../EnergyRepayment.js";
 import { api } from "../api.js";
-import { EmptyState, LoanCard } from "../components.js";
-import { useApp } from "../context.js";
+import { EmptyState, ErrorMessage, LoanCard } from "../components.js";
+import { useDeployment } from "../context.js";
 import { useRefresh } from "../hooks.js";
 import keynoteStill from "../kiosk-keynote.jpg";
 
@@ -17,11 +17,10 @@ const filters: Array<{ label: string; value: Phase | "All" }> = [
 ];
 
 export function MarketplacePage() {
-  const { config } = useApp();
-  const { value: loans, loading, error } = useRefresh(api.loans, []);
+  const { config } = useDeployment();
+  const { value: loans, loading, error } = useRefresh(api.loans);
   const [filter, setFilter] = useState<Phase | "All">("All");
   const [showHow, setShowHow] = useState(false);
-  if (!config) return <div className="loading">Loading deployment configuration…</div>;
   const values = loans ?? [];
   const visible = filter === "All" ? values : values.filter((loan) => loan.phase === filter);
   const totalPrincipal = values.reduce((sum, loan) => sum + BigInt(loan.terms.principal), 0n);
@@ -93,7 +92,7 @@ export function MarketplacePage() {
           </button>
         ))}
       </div>
-      {error && <div className="form-error">{error}</div>}
+      <ErrorMessage>{error}</ErrorMessage>
       {loading ? (
         <div className="loading">Loading loans from Stellar…</div>
       ) : visible.length ? (
@@ -103,15 +102,19 @@ export function MarketplacePage() {
           ))}
         </div>
       ) : (
-        <EmptyState
-          title={
-            values.length ? "No loans in this phase" : "The marketplace is ready for its first loan"
-          }
-        >
-          {values.length
-            ? "Choose another filter to see more kiosks."
-            : "An admin can create and seed a loan from the admin workspace."}
-        </EmptyState>
+        !error && (
+          <EmptyState
+            title={
+              values.length
+                ? "No loans in this phase"
+                : "The marketplace is ready for its first loan"
+            }
+          >
+            {values.length
+              ? "Choose another filter to see more kiosks."
+              : "An admin can create and seed a loan from the admin workspace."}
+          </EmptyState>
+        )
       )}
     </>
   );
