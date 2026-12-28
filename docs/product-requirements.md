@@ -150,7 +150,7 @@ Use distinct error codes for: not initialised, already initialised, unauthorised
 
 ## Victron VRM integration
 
-The Victron VRM cloud is the meter of record. Each kiosk’s solar charge controller reports to VRM through a GX device or a GlobalLink 520 connected to the internet, and the backend reads the kWh from the VRM REST API. Operators install nothing else.
+The Victron VRM cloud is the meter of record. Each kiosk’s solar charge controller reports to VRM through a GlobalLink 530 (4G with 2G fallback) or a GX device connected to the internet, and the backend reads the kWh from the VRM REST API. Operators install nothing else.
 
 ### API basics
 

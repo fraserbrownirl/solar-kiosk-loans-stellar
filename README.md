@@ -25,6 +25,33 @@ Open <http://localhost:5173>. The first start takes a few minutes to build, then
 
 The Stellar-specific innovation is the direct path from real Victron telemetry to on-chain invoices and lender distributions, without extra metering hardware, NFTs, or a secondary market.
 
+## Why this market
+
+**The need is large.** Over 560 million people in Sub-Saharan Africa have no electricity ([UN, June 2026](https://www.un.org/en/desa/655-million-people-still-living-without-electricity-underscore-urgent-need-to-deliver-on-universal-energy-access-target)).
+
+**Battery-charging kiosks already work.** In his [Plan ₿ Forum 2026 keynote](https://x.com/paoloardoino/status/2115151361029611596) (from 19:14), Tether’s CEO describes a kiosk company it invested in: about 1,500 kiosks serving 2 million people who pay 3 to 5 USDT a month, with a plan for 100,000 kiosks and 30 million households in five years. That plan implies 300 households per kiosk, or about 900 USDT a month at the lowest price. These are his figures and our arithmetic, and we have no affiliation with either company.
+
+**Small operators can’t get finance.** Local off-grid solar firms in Africa raised just $9.9 million in 2025, down 81% in a year, while the whole sector raised $315 million. The industry association GOGLA blames minimum investment sizes, transaction costs, and investors’ risk criteria ([Ecofin, June 2026](https://www.ecofinagency.com/news-industry/1206-56425-local-off-grid-solar-firms-in-africa-raised-just-9-9-million-in-2025-down-81-year-on-year-report)). Loans the size of one kiosk, funded by many lenders, are aimed at exactly that gap.
+
+**People already lend this way.** Debt crowdfunding has raised over $300 million for energy access since 2016. It has stayed near $50 million a year, held back partly by unpaid loans and the difficulty of managing risk ([Crowd Power 2023–24](https://www.energy4impact.org/sites/default/files/2024-08/e4i_crowdpower_2023-2024_rgb_26-07.pdf)). Showing lenders what each kiosk produces every day is our answer to that.
+
+**Lending is moving on-chain.** [RWA.xyz](https://app.rwa.xyz/private-credit) counted $45.3 billion of tokenized credit on 28 December 2026, $7.8 billion of it in tokens that can move between wallets.
+
+**What we have not proven:** no real kiosk operator has borrowed through Light Up Africa yet. The kiosks in the demo are simulated, and their operator and lenders are our own test wallets.
+
+## What a kiosk needs
+
+As little as possible: a Victron solar charge controller and a cellular link. Victron’s GlobalLink 530 [sends the controller’s solar yield to VRM every 15 minutes](https://www.victronenergy.com/upload/documents/GlobalLink_530/19329-GlobalLink_520___530-pdf-en.pdf) over 4G or 2G, with five years of data included, so there is no Cerbo, router, or monthly fee. Its SIM [covers Tanzania but not Kenya](https://a.storyblok.com/f/335000/x/8f7999b185/1nce-coverage-en.pdf), where a local SIM is needed. We have not yet tested our reader against a site that has only this equipment.
+
+The Victron demo system on loan `#11` is real but far larger than a kiosk.
+
+## Who signs what
+
+- **Lenders and operators** sign their own payments and claims in their own wallets.
+- **The reporter**, a server key, signs one energy report per kiosk per day automatically. Nobody signs by hand. The operator does not sign readings, because a lower reading means a smaller bill.
+- **Growing:** on testnet a report costs about 0.15 XLM and takes about 5 seconds, so one reporter account can handle roughly 16,000 kiosks a day. Each loan names its own reporter, so more accounts can share the work without changing the contract: 100,000 kiosks would need about seven. The current API runs one.
+- **If an operator stops paying**, nothing on-chain can force them, and lenders carry the loss. Unpaid invoices stay visible to everyone on the loan page. See [SECURITY.md](SECURITY.md).
+
 ## Implementation status
 
 The public source includes the Soroban contract, TypeScript API, PostgreSQL indexer and serial reporter queue, React wallet UI, deployment scripts, and tests. Deployment evidence is written to `deployments/` only after the relevant network run succeeds. Any network without an evidence file has not been deployed from this checkout.
@@ -40,7 +67,7 @@ The testnet 5 USDC lifecycle succeeded on loan `#6`: `62,500,000` base units pai
 
 **Known issue in older loans:** loans `#1`–`#10` were created before the default return changed from 25% to 10%. Reports signed for loans on real Victron sites before `#11` also counted energy from the battery and grid as solar, so they over-state production. The reporter now counts only solar flows (`Pc + Pb + Pg`), and the loan page flags the older reports. A report is final once its week is invoiced, so those figures stay on testnet.
 
-[Watch the narrated testnet demo (4 min 17 s)](demo/testnet-demo.mp4) and [read or edit its script](demo/hackathon-demo-script.md). The video covers the energy-to-repayment mechanism, the three synthetic kiosks with their villages on Google Maps and their shared Victron dashboards, loan #11’s Victron readings beside its Stellar report, the same system on Victron’s own site, public Stellar evidence, architecture, and the one-command demo. No mainnet deployment is claimed yet.
+[Watch the narrated testnet demo (4 min 32 s)](demo/testnet-demo.mp4) and [read or edit its script](demo/hackathon-demo-script.md). The video covers the energy-to-repayment mechanism, why kiosks need finance, one synthetic kiosk (Kogelo, loan #9) followed from its village and shared Victron dashboard to its signed report and the operator’s payment on Stellar, all three kiosks repaid, a real Victron system (loan #11), architecture, and the one-command demo. No mainnet deployment is claimed yet.
 
 ## Architecture
 

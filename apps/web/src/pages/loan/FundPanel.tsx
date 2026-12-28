@@ -52,7 +52,8 @@ export function FundPanel({
     <section className="panel">
       <h2>Fund this kiosk</h2>
       <p className="muted">
-        Contribute {code}. Your repayment share is proportional to your contribution.
+        Contribute {code}. Your repayment share is proportional to your contribution. Nothing can
+        force the operator to pay. If they stop, lenders carry the loss.
       </p>
       <div className="field">
         <label htmlFor="contribution">Amount in {code}</label>

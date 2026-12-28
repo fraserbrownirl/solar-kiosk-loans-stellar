@@ -1,12 +1,12 @@
 # Light Up Africa — hackathon demo script
 
 **Video:** `demo/testnet-demo.mp4`  
-**Duration:** 4 minutes 17 seconds<br>
+**Duration:** 4 minutes 32 seconds<br>
 **Format:** 1440 × 810, H.264 with burned-in captions and a synthetic voice-over.
 **Audience:** Stellar Hacks: Full Orbit judges  
 **Source requirements:** [Official hackathon rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules)
 
-The official rules make the demo video optional. This cut prioritizes the scoring criteria: working product, innovation, market fit, and code quality. All product claims are tied to the running app, public repository, or stored Stellar testnet evidence. The animated marketplace map is identified as a simulation. Loan #11 uses real readings from a public Victron demo system and has real Stellar testnet transactions. The three named kiosks (loans #12–14) are synthetic installations in real places and are labelled as such. Mainnet is described as pending.
+The official rules make the demo video optional. This cut prioritizes the scoring criteria: working product, innovation, market fit, and code quality. All product claims are tied to the running app, public repository, or stored Stellar testnet evidence. The animated marketplace map is identified as a simulation. The three named kiosks are synthetic installations in real places and are labelled as such; their loans #8–10 completed the full cycle on Stellar testnet with our own test wallets, and #12–14 are open for funding. Loan #11 uses real readings from a public Victron demo system. Mainnet is described as pending.
 
 ## Scene 1a — Title and proposition
 
@@ -24,6 +24,14 @@ The following video from a recent Tether keynote explains Solar Hubs and why the
 
 **Video insert (production note, not narration):** A 24-second excerpt of Paolo Ardoino’s Plan ₿ Forum 2026 keynote, with its original sound. The clip is not stored in this repository.
 
+## Scene 1c — Why now
+
+**Visual:** Card with three figures and their sources: about 1,500 kiosks and 2 million users (Ardoino, Plan ₿ Forum 2026); 100,000 kiosks planned in five years; $9.9 million raised by local off-grid solar firms in Africa in 2025, down 81% (GOGLA).
+
+**Narration:**
+
+In the same talk, he counts about fifteen hundred kiosks, serving two million people, with a plan for a hundred thousand. Yet Africa’s local off-grid solar firms raised just nine point nine million dollars in twenty twenty-five, down eighty-one percent. Small operators struggle to find finance. That is the gap we are building for.
+
 ## Scene 2 — The energy-to-repayment mechanism
 
 **Visual:** Marketplace hero. Open “See how it works,” then let the illustrative sequence move from solar production to an unpaid invoice and explicit lender claims.
@@ -40,53 +48,61 @@ Crowdfunding works best when supporters can see and connect progress to their fu
 
 Every kiosk is its own investment. Here are three example sites: Nakuru and Kogelo in Kenya, and Mto wa Mbu in Tanzania. Their energy data is synthetic, and labelled that way. Each asks for five test USDC, and offers lenders a fixed ten percent return.
 
-## Scene 3b — See the village
+## Scene 3b — Follow one kiosk: the village
 
-**Visual:** Loan #14, Mto wa Mbu. Click “See Mto wa Mbu on Google Maps” at the top of the page and hold on the satellite view with its pin.
-
-**Narration:**
-
-Lenders can also see where their money goes. Each of these kiosks links to Google Maps, with a pin in the village. This is Mto wa Mbu, seen from above. The kiosk is simulated, but the village is real.
-
-## Scene 3c — The kiosk’s shared Victron dashboard
-
-**Visual:** The public VRM share link for Mto wa Mbu, opened without a login. Step back one day and scroll to the hourly solar chart.
+**Visual:** Loan #9, Kogelo. Click “See Kogelo on Google Maps” at the top of the page and hold on the satellite view with its pin.
 
 **Narration:**
 
-Its Victron dashboard opens just as easily, with no login. Here is the solar production it recorded yesterday, hour by hour.
+Let’s follow one kiosk, Kogelo, through a complete test loan. One click shows lenders where it is. The village is real. The kiosk is simulated.
+
+## Scene 3c — Its Victron dashboard
+
+**Visual:** The public VRM share link for Kogelo, opened without a login. Step back one day and scroll to the hourly solar chart.
+
+**Narration:**
+
+Its simulated readings go through Victron’s real cloud, and anyone can open the dashboard, with no login. Here is one day’s solar, hour by hour.
 
 ## Scene 4 — Victron’s data against Stellar’s record
 
-**Visual:** Open loan #11. Scroll to “Victron’s data against Stellar’s record.” Hold on the two totals, the paired hourly bars, the match badge, and the equipment list.
+**Visual:** Loan #9, “Victron’s data against Stellar’s record.” Hold on the two totals, the paired hourly bars, and the match badge.
 
 **Narration:**
 
-Lenders should not have to take our word for it. This test loan is tied to a real off-grid system that Victron shares publicly. The blue bars are read live from Victron. The gold bars are the report we signed on Stellar. All twenty-four hours match. You can also see the equipment on site, and when it was last online.
+Our service reads those figures from Victron, and signs a daily report on Stellar. Blue is Victron, read live. Gold is Stellar. All twenty-four hours match.
 
-## Scene 5 — The same system on Victron’s own site
+## Scene 5 — The signed report on Stellar
 
-**Visual:** Victron’s VRM portal, public demo login, site 209689 (“Off-grid”). Show the live dashboard, then step back one day and hold on that day’s solar total, the same figure as Scene 4.
-
-**Narration:**
-
-And here is that same system on Victron’s own website. Anyone can open it, read only, without an account. Live power, battery level, and each day’s solar production, straight from the equipment. If our figures were wrong, lenders would see it here.
-
-## Scene 6 — The signed report on Stellar
-
-**Visual:** Stellar Expert, the daily report transaction for loan #11 shown in Scene 4.
+**Visual:** Stellar Expert, the daily report transaction for loan #9 shown in Scene 4.
 
 **Narration:**
 
-This is the signed report for that day on Stellar. Once a week is invoiced, its reports are final. The contract multiplies the week’s solar by a fixed rate, and that sets the operator’s bill.
+This is that signed report on Stellar. The contract multiplies each week’s solar by a fixed rate, and that sets the operator’s bill.
 
-## Scene 7 — Follow the money
+## Scene 6 — The operator pays
 
-**Visual:** “Follow the money” for loan #11: summary, claims, then funding, disbursement, invoice, payment, and claim transactions.
+**Visual:** Loan #9’s paid invoice, then the operator’s payment on Stellar Expert.
 
 **Narration:**
 
-Follow the money, and every step has a transaction. Three lenders put in five test USDC. The operator repaid five point five, the loan plus ten percent, and each lender claimed their share.
+The operator’s wallet then paid the bill. Five test USDC borrowed, six point two five repaid. All three lenders claimed their shares.
+
+## Scene 6b — All three kiosks
+
+**Visual:** Marketplace, “Repaid” filter: Nakuru #8, Kogelo #9, and Mto wa Mbu #10.
+
+**Narration:**
+
+Nakuru and Mto wa Mbu have completed the same cycle. One contract runs every loan, and a new kiosk needs no new code.
+
+## Scene 7 — Real equipment
+
+**Visual:** Loan #11: the live comparison and the equipment list of a real Victron demo system.
+
+**Narration:**
+
+It works with real equipment too. This is a real off-grid system that Victron shares publicly, used here for a test loan. Again, all twenty-four hours match. It is far bigger than a kiosk needs. A kiosk can start with a solar charge controller, and a small cellular link.
 
 ## Scene 8 — Architecture and code quality
 
