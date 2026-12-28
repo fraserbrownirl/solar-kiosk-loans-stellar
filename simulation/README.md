@@ -67,12 +67,12 @@ The backfill writes timestamped 15-minute energy deltas in four-day chunks. Run 
 Run each complete lifecycle with its explicit simulation label:
 
 ```sh
-VRM_DATA_SOURCE=simulation E2E_DATA_SOURCE=simulation E2E_VRM_SITE_ID=1089342 E2E_BACKFILL_DAYS=21 npm run e2e
-VRM_DATA_SOURCE=simulation E2E_DATA_SOURCE=simulation E2E_VRM_SITE_ID=1089340 E2E_BACKFILL_DAYS=21 npm run e2e
-VRM_DATA_SOURCE=simulation E2E_DATA_SOURCE=simulation E2E_VRM_SITE_ID=1089341 E2E_BACKFILL_DAYS=21 npm run e2e
+E2E_DATA_SOURCE=simulation E2E_VRM_SITE_ID=1089342 E2E_RATE_PER_KWH=0.1 npm run e2e
+E2E_DATA_SOURCE=simulation E2E_VRM_SITE_ID=1089340 E2E_RATE_PER_KWH=0.1 npm run e2e
+E2E_DATA_SOURCE=simulation E2E_VRM_SITE_ID=1089341 E2E_RATE_PER_KWH=0.1 npm run e2e
 ```
 
-The current verified loans are Nakuru `#8`, Kogelo `#9`, and Mto wa Mbu `#10`. Each has 21 reports, 62,500,000 paid base units, and 62,500,000 claimed base units. Existing loans remain `vrm`. The `data_source` value is stored with each new loan and displayed as **Synthetic demo** in the marketplace and loan pages.
+The reporter reads these sites through their public share links, so this needs no Victron account. The current verified loans are Nakuru `#15`, Mto wa Mbu `#16`, and Kogelo `#17`. Each has a 10% return, 14 reports, 55,000,000 paid base units, and 55,000,000 claimed base units. Existing loans remain `vrm`. The `data_source` value is stored with each new loan and displayed as **Synthetic demo** in the marketplace and loan pages.
 
 ## Stop or reset
 

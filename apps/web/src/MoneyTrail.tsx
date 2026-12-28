@@ -8,27 +8,20 @@ interface EvidenceTransaction {
   explorer: string;
 }
 
-const loanId =
-  (evidence.transactions as EvidenceTransaction[]).reduce<string | null>((latest, transaction) => {
-    const match = transaction.step.match(/^Create E2E loan #(\d+)$/);
-    return match?.[1] ?? latest;
-  }, null) ?? "";
-
-const transactions = (evidence.transactions as EvidenceTransaction[]).filter((transaction) =>
-  transaction.step.includes(`loan #${loanId}`),
-);
-const dataSource =
-  (evidence.loans as Record<string, { dataSource?: "vrm" | "simulation" } | undefined>)[loanId]
-    ?.dataSource ??
-  (evidence.verification as { dataSource?: "vrm" | "simulation" } | undefined)?.dataSource ??
-  "vrm";
-
 const verification = evidence.verification as {
+  loanId: string;
   principal?: string;
   returnBps?: number;
   totalPaid: string;
   claims: string[];
+  dataSource?: "vrm" | "simulation";
 };
+// The transactions and the totals must describe the same loan, however many were run since.
+const { loanId, dataSource = "vrm" } = verification;
+const ownStep = new RegExp(`loan #${loanId}\\b`);
+const transactions = (evidence.transactions as EvidenceTransaction[]).filter((transaction) =>
+  ownStep.test(transaction.step),
+);
 const principal = verification.principal ?? "50000000";
 const returnPercent = (verification.returnBps ?? 2500) / 100;
 

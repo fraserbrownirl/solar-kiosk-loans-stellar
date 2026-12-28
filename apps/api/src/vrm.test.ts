@@ -248,6 +248,19 @@ describe("VRM client", () => {
     ]);
   });
 
+  it("reports a shared system without an account, through the link lenders use", async () => {
+    const { client, paths } = demoClient((path) =>
+      json(path === "/auth/verifyshare" ? { token: "shared" } : {}),
+    );
+    await client.dailyReport("1089342", DAY, DAY + DAY_SECONDS);
+    await client.energy("1089342", DAY, DAY + DAY_SECONDS);
+    expect(paths).toEqual([
+      "/auth/verifyshare",
+      "/installations/1089342/stats",
+      "/installations/1089342/stats",
+    ]);
+  });
+
   it.each([
     ["a fix", -0.14653, 34.12924, 1, { latitude: -0.14653, longitude: 34.12924 }],
     ["no fix", 0, 0, 1, null],
