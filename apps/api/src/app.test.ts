@@ -46,6 +46,8 @@ describeWithDatabase("API", (db) => {
     healthy: () => Promise.resolve(true),
     overallStats: vi.fn(() => Promise.resolve({})),
     energy: vi.fn(() => Promise.resolve([{ timestamp: MONDAY, wh: "100" }])),
+    solarDay: vi.fn(() => Promise.resolve(Array<number>(24).fill(1))),
+    devices: () => Promise.resolve([{ type: "Gateway", product: "Cerbo GX", lastSeen: null }]),
     dailyReport: vi.fn(() =>
       Promise.resolve({
         kind: "report",
@@ -154,6 +156,21 @@ describeWithDatabase("API", (db) => {
       const response = await app.inject(url);
       expect(response.statusCode).toBe(status);
       expect(response.json<{ error: string }>().error).toBeTruthy();
+    });
+
+    it("compares a day with Victron's own readings", async () => {
+      await seedLoan();
+      const url = `/loans/1/victron/${MONDAY}`;
+      expect((await app.inject(url)).json()).toEqual({
+        siteId: METADATA.vrm_site_id,
+        day: MONDAY,
+        readings: Array<number>(24).fill(1),
+        devices: [{ type: "Gateway", product: "Cerbo GX", lastSeen: null }],
+      });
+      expect((await app.inject(`/loans/1/victron/${MONDAY + 1}`)).statusCode).toBe(400);
+      expect((await app.inject(`/loans/2/victron/${MONDAY}`)).statusCode).toBe(404);
+      vrm.solarDay.mockRejectedValueOnce(new Error("VRM returned HTTP 403"));
+      expect((await app.inject(url)).statusCode).toBe(502);
     });
 
     it("is ready only after the first index", async () => {

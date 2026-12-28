@@ -25,6 +25,7 @@ describe("LoanPage", () => {
   beforeEach(() => {
     vi.mocked(api.reports).mockResolvedValue([]);
     vi.mocked(api.weeks).mockResolvedValue([]);
+    vi.mocked(api.victron).mockRejectedValue(new Error("offline"));
   });
 
   it("sends a contribution in base units and shows the transaction", async () => {

@@ -97,6 +97,14 @@ export interface ReportView {
   tx_hash: string | null;
 }
 
+/** Victron's own solar figures for one UTC day, for comparison with the signed report. */
+export interface VictronComparison {
+  siteId: string;
+  day: number;
+  readings: number[];
+  devices: Array<{ type: string; product: string; lastSeen: number | null }>;
+}
+
 export interface WeekView {
   id: string;
   week: number;

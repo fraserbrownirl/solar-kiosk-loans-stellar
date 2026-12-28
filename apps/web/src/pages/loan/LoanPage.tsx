@@ -15,6 +15,7 @@ import {
 import { useDeployment } from "../../context.js";
 import { loanName, loanPlace } from "../../format.js";
 import { useAction, useNow, useRefresh } from "../../hooks.js";
+import { VictronProof } from "../../VictronProof.js";
 import { FundPanel } from "./FundPanel.js";
 import { LoanTerms, MonthlyEconomics, VerificationNote } from "./LoanDetails.js";
 import { ProductionPanel } from "./ProductionPanel.js";
@@ -68,7 +69,7 @@ export function LoanPage() {
         <Stat label="Principal">
           <Amount value={loan.terms.principal} code={code} />
         </Stat>
-        <Stat label="Fixed return">
+        <Stat label="Fixed return · total, not yearly">
           <strong>{(loan.terms.return_bps / 100).toFixed(2)}%</strong>
         </Stat>
         <Stat label="Repayment per kWh">
@@ -87,6 +88,9 @@ export function LoanPage() {
             code={code}
             explorerUrl={config.explorerUrl}
           />
+          {reports[0] && (
+            <VictronProof loan={loan} report={reports[0]} explorerUrl={config.explorerUrl} />
+          )}
           <section className="panel">
             <div className="panel-heading">
               <h2>Weekly invoices</h2>

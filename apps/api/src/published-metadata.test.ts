@@ -20,7 +20,7 @@ describeWithDatabase("applyPublishedMetadata", (db) => {
     for (const [id, published] of Object.entries(loans)) {
       const loan = (await getLoan(db(), id))!;
       expect(loan.display_name).not.toBe("");
-      expect(loan.data_source).toBe(published.dataSource);
+      expect(loan.data_source).toBe(published.metadata.data_source);
     }
   });
 

@@ -889,103 +889,237 @@
       "step": "Lender 3 claims 25000000 base units for loan #10",
       "hash": "7bfef59d56eef71867e3ccd0f6781c304999007c5ef5630d2b1c5c7c623b3d73",
       "explorer": "https://stellar.expert/explorer/testnet/tx/7bfef59d56eef71867e3ccd0f6781c304999007c5ef5630d2b1c5c7c623b3d73"
+    },
+    {
+      "step": "Create E2E loan #11",
+      "hash": "0eaa59456514e1fd09cac3d4daa71b99bba4bc71676069b8fbfdd815eeb91aa2",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0eaa59456514e1fd09cac3d4daa71b99bba4bc71676069b8fbfdd815eeb91aa2"
+    },
+    {
+      "step": "Lender 1 contributes to loan #11",
+      "hash": "5a75507145a7be979d70fe9c4924d53cd3af8c354c06153ad02b61359072b388",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5a75507145a7be979d70fe9c4924d53cd3af8c354c06153ad02b61359072b388"
+    },
+    {
+      "step": "Lender 2 contributes to loan #11",
+      "hash": "f2498d6dc2451ff0d67c28b151d568d0b2ed7f90c475cce06c1246a27c317733",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f2498d6dc2451ff0d67c28b151d568d0b2ed7f90c475cce06c1246a27c317733"
+    },
+    {
+      "step": "Lender 3 contributes to loan #11",
+      "hash": "95339ff3fdf19ba3541b4e0872ae39079f31f07a2d5f78104be45f0d23cfcd15",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/95339ff3fdf19ba3541b4e0872ae39079f31f07a2d5f78104be45f0d23cfcd15"
+    },
+    {
+      "step": "Disburse loan #11 to supplier",
+      "hash": "17587e45a41afd3ead6e56c6c9937ad9ae295e7a6fa58fbe50a90b46dae257fd",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/17587e45a41afd3ead6e56c6c9937ad9ae295e7a6fa58fbe50a90b46dae257fd"
+    },
+    {
+      "step": "Activate loan #11 with 14-day VRM backfill",
+      "hash": "c847e7b98d2f2668b1dc3a7d54392cd03fcf24480e0fba38204dc68d158c4d15",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c847e7b98d2f2668b1dc3a7d54392cd03fcf24480e0fba38204dc68d158c4d15"
+    },
+    {
+      "step": "Submit VRM report for loan #11, day 1797206400",
+      "hash": "29f06ab3a63fbeb2397a90bd07912d87d99f2fe9372f2bfdeb1616f29d18850c",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/29f06ab3a63fbeb2397a90bd07912d87d99f2fe9372f2bfdeb1616f29d18850c"
+    },
+    {
+      "step": "Submit VRM report for loan #11, day 1797292800",
+      "hash": "0b6c4ae04a7b243857252ff4df43c5aec38f3f0cbc4e166dd480d4b4b5f23d46",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0b6c4ae04a7b243857252ff4df43c5aec38f3f0cbc4e166dd480d4b4b5f23d46"
+    },
+    {
+      "step": "Submit VRM report for loan #11, day 1797379200",
+      "hash": "4d5f657a72f96e1a1416cb3411d544f7170097eb5b5de82484be05b9470e6b48",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4d5f657a72f96e1a1416cb3411d544f7170097eb5b5de82484be05b9470e6b48"
+    },
+    {
+      "step": "Submit VRM report for loan #11, day 1797465600",
+      "hash": "6880b65568f1acd72e8e67e0b44a4582b8cbbb125e2c6e96cbd6dc993e9e28a1",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6880b65568f1acd72e8e67e0b44a4582b8cbbb125e2c6e96cbd6dc993e9e28a1"
+    },
+    {
+      "step": "Submit VRM report for loan #11, day 1797552000",
+      "hash": "9f225d0c77e0293fb77210a5268055e5cfe6e0489220e52478c72d4cf7ee37f7",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9f225d0c77e0293fb77210a5268055e5cfe6e0489220e52478c72d4cf7ee37f7"
+    },
+    {
+      "step": "Submit VRM report for loan #11, day 1797638400",
+      "hash": "0954f5fc68b00f6fa7459800fcc83dfab915cc8bf28c175fd2d68d6339fbf56c",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0954f5fc68b00f6fa7459800fcc83dfab915cc8bf28c175fd2d68d6339fbf56c"
+    },
+    {
+      "step": "Submit VRM report for loan #11, day 1797724800",
+      "hash": "28026a73e19ed483e23b47dddc8b37b6dff7236342e6b6318669b6143b799746",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/28026a73e19ed483e23b47dddc8b37b6dff7236342e6b6318669b6143b799746"
+    },
+    {
+      "step": "Submit VRM report for loan #11, day 1797811200",
+      "hash": "de4d632a1057304d6b96f8e02b5c3d82bed5feed19115cb7483ebe9debc3d0dd",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/de4d632a1057304d6b96f8e02b5c3d82bed5feed19115cb7483ebe9debc3d0dd"
+    },
+    {
+      "step": "Submit VRM report for loan #11, day 1797897600",
+      "hash": "1cd04280a418ceb697f96d63b82d64228b49520a9d7400dff16e8ae4d9359a66",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1cd04280a418ceb697f96d63b82d64228b49520a9d7400dff16e8ae4d9359a66"
+    },
+    {
+      "step": "Submit VRM report for loan #11, day 1797984000",
+      "hash": "a404660df99fb903d041178aa34492ef519fe00a97437c4c5dfbbda3bd067756",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a404660df99fb903d041178aa34492ef519fe00a97437c4c5dfbbda3bd067756"
+    },
+    {
+      "step": "Submit VRM report for loan #11, day 1798070400",
+      "hash": "5993e81c8e56abe371dede106ce49c642e80e1b6bb1bb63b785f8ac9733a71ef",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5993e81c8e56abe371dede106ce49c642e80e1b6bb1bb63b785f8ac9733a71ef"
+    },
+    {
+      "step": "Submit VRM report for loan #11, day 1798156800",
+      "hash": "a2bbc90c20500c984d186b5ce31d3f31802271deb62c3e4c495a1ef6bb29027e",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a2bbc90c20500c984d186b5ce31d3f31802271deb62c3e4c495a1ef6bb29027e"
+    },
+    {
+      "step": "Submit VRM report for loan #11, day 1798243200",
+      "hash": "b962231508f550c5101400f488e074fbd01475ac476347abfb0d4e962748f5b4",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b962231508f550c5101400f488e074fbd01475ac476347abfb0d4e962748f5b4"
+    },
+    {
+      "step": "Submit VRM report for loan #11, day 1798329600",
+      "hash": "631e53ae3de4fb8aa8e3e49516001b3e968ab8192f9def6b7cd5f8bdf17a93e4",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/631e53ae3de4fb8aa8e3e49516001b3e968ab8192f9def6b7cd5f8bdf17a93e4"
+    },
+    {
+      "step": "Close and invoice week 1797206400 for loan #11",
+      "hash": "e308a9b4995a6de2c8a5b2ec597598e685b15c9ba49af9b21012e276e80d1ac5",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e308a9b4995a6de2c8a5b2ec597598e685b15c9ba49af9b21012e276e80d1ac5"
+    },
+    {
+      "step": "Operator pays 55000000 base units for loan #11",
+      "hash": "8cd3fb69bcc6e42d983f6bd2cbfab5c236a258a99ecf67c29337f67935ea9ee5",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8cd3fb69bcc6e42d983f6bd2cbfab5c236a258a99ecf67c29337f67935ea9ee5"
+    },
+    {
+      "step": "Lender 1 claims 11000000 base units for loan #11",
+      "hash": "d6566d03f390ae8d1eb5b569736b983c25df8e200a7ee6cd57b866aa3658f799",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d6566d03f390ae8d1eb5b569736b983c25df8e200a7ee6cd57b866aa3658f799"
+    },
+    {
+      "step": "Lender 2 claims 22000000 base units for loan #11",
+      "hash": "5d4f0f311b8bb2afc9f59c35fd793e68ea782da68b9acca58be15eb0a7b0e2cd",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5d4f0f311b8bb2afc9f59c35fd793e68ea782da68b9acca58be15eb0a7b0e2cd"
+    },
+    {
+      "step": "Lender 3 claims 22000000 base units for loan #11",
+      "hash": "e472c49540992bbf6c19540695aa6d3b9bdd0426cbb2016659c9a8a6bc10d2ab",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e472c49540992bbf6c19540695aa6d3b9bdd0426cbb2016659c9a8a6bc10d2ab"
+    },
+    {
+      "step": "Create seeded loan #12 on VRM site 1089342",
+      "hash": "fe9bf31bb26cd4ca101d7cb7b5a3abfcb6f2fed5fdf177b21f797a433108c054",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fe9bf31bb26cd4ca101d7cb7b5a3abfcb6f2fed5fdf177b21f797a433108c054"
+    },
+    {
+      "step": "Create seeded loan #13 on VRM site 1089340",
+      "hash": "1bff169bc6c0e46f0c6aeb43b82232b9e168363f10971d11d9390511a58c5ba9",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1bff169bc6c0e46f0c6aeb43b82232b9e168363f10971d11d9390511a58c5ba9"
+    },
+    {
+      "step": "Create seeded loan #14 on VRM site 1089341",
+      "hash": "a6317c5985df8a587e967e30436c4933a591e2224f192c2ff98d67190a22fc8e",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a6317c5985df8a587e967e30436c4933a591e2224f192c2ff98d67190a22fc8e"
     }
   ],
   "loans": {
     "1": {
       "vrmSiteId": "209689",
       "createTx": "6eb0b97daa5df510d07434cec2b5f0c2165c7c018bf8aebf91d58f77c9283de9",
-      "dataSource": "vrm",
       "metadata": {
-        "operator_name": "VRM demo operator",
+        "operator_name": "Testnet demo operator",
         "photo_url": "",
-        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller.",
         "vrm_site_id": "209689",
         "data_source": "vrm",
-        "display_name": "Solar kiosk demo 1",
-        "town": "Demo Township",
-        "country": "Kenya",
-        "description": "A solar battery-charging kiosk repaid from verified Victron energy production."
+        "display_name": "Victron demo: Off-grid",
+        "town": "",
+        "country": "",
+        "description": "Test loan repaid from a real system that Victron shares publicly for demonstrations. It is not one of our kiosks.",
+        "kit_description": "See the equipment list Victron reports for this site."
       }
     },
     "2": {
       "vrmSiteId": "219742",
       "createTx": "ed1ede061447fb3925683aeb5985c44a5c30d51a0f5b0ed4e2c914ad3bf1ddb6",
-      "dataSource": "vrm",
       "metadata": {
-        "operator_name": "VRM demo operator",
+        "operator_name": "Testnet demo operator",
         "photo_url": "",
-        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller.",
         "vrm_site_id": "219742",
         "data_source": "vrm",
-        "display_name": "Solar kiosk demo 2",
-        "town": "Demo Township",
-        "country": "Kenya",
-        "description": "A solar battery-charging kiosk repaid from verified Victron energy production."
+        "display_name": "Victron demo: ESS System",
+        "town": "",
+        "country": "",
+        "description": "Test loan repaid from a real system that Victron shares publicly for demonstrations. It is not one of our kiosks.",
+        "kit_description": "See the equipment list Victron reports for this site."
       }
     },
     "3": {
       "vrmSiteId": "374891",
       "createTx": "9052b9ab8da8fbbc042579486e782968af6b61552ce011bf5133c0fc08dab9f5",
-      "dataSource": "vrm",
       "metadata": {
-        "operator_name": "VRM demo operator",
+        "operator_name": "Testnet demo operator",
         "photo_url": "",
-        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller.",
         "vrm_site_id": "374891",
         "data_source": "vrm",
-        "display_name": "Solar kiosk demo 3",
-        "town": "Demo Township",
-        "country": "Kenya",
-        "description": "A solar battery-charging kiosk repaid from verified Victron energy production."
+        "display_name": "Victron demo: Multiple EV Chargers",
+        "town": "",
+        "country": "",
+        "description": "Test loan repaid from a real system that Victron shares publicly for demonstrations. It is not one of our kiosks.",
+        "kit_description": "See the equipment list Victron reports for this site."
       }
     },
     "4": {
       "vrmSiteId": "209689",
       "createTx": "add48a8e88369cdad00d05afa59ec76336fda35d1c64e6fa7358c4334d09f9f0",
-      "dataSource": "vrm",
       "metadata": {
-        "operator_name": "VRM demo operator",
+        "operator_name": "Testnet demo operator",
         "photo_url": "",
-        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller.",
         "vrm_site_id": "209689",
         "data_source": "vrm",
-        "display_name": "Stellar end-to-end solar kiosk",
-        "town": "Demo Township",
-        "country": "Kenya",
-        "description": "A solar battery-charging kiosk repaid from verified Victron energy production."
+        "display_name": "Victron demo: Off-grid",
+        "town": "",
+        "country": "",
+        "description": "Test loan repaid from a real system that Victron shares publicly for demonstrations. It is not one of our kiosks.",
+        "kit_description": "See the equipment list Victron reports for this site."
       }
     },
     "5": {
       "vrmSiteId": "209689",
       "createTx": "5f52275b80e20d62dbb97eb929c67afef303e3e70bc174496179ef1a89185cc9",
-      "dataSource": "vrm",
       "metadata": {
-        "operator_name": "VRM demo operator",
+        "operator_name": "Testnet demo operator",
         "photo_url": "",
-        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller.",
         "vrm_site_id": "209689",
         "data_source": "vrm",
-        "display_name": "Stellar end-to-end solar kiosk",
-        "town": "Demo Township",
-        "country": "Kenya",
-        "description": "A solar battery-charging kiosk repaid from verified Victron energy production."
+        "display_name": "Victron demo: Off-grid",
+        "town": "",
+        "country": "",
+        "description": "Test loan repaid from a real system that Victron shares publicly for demonstrations. It is not one of our kiosks.",
+        "kit_description": "See the equipment list Victron reports for this site."
       }
     },
     "6": {
       "vrmSiteId": "209689",
       "createTx": "7feabb20796cf62af178a8f23c8e94e9aa535111b8d896fba15b6e57a0535b04",
-      "dataSource": "vrm",
       "metadata": {
-        "operator_name": "VRM demo operator",
+        "operator_name": "Testnet demo operator",
         "photo_url": "",
-        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller.",
         "vrm_site_id": "209689",
         "data_source": "vrm",
-        "display_name": "Stellar end-to-end solar kiosk",
-        "town": "Demo Township",
-        "country": "Kenya",
-        "description": "A solar battery-charging kiosk repaid from verified Victron energy production."
+        "display_name": "Victron demo: Off-grid",
+        "town": "",
+        "country": "",
+        "description": "Test loan repaid from a real system that Victron shares publicly for demonstrations. It is not one of our kiosks.",
+        "kit_description": "See the equipment list Victron reports for this site."
       }
     },
     "7": {
@@ -993,9 +1127,8 @@
       "createTx": "6cf7d4c8729ee2a7317a7d02e8e3de66afae5aa73fb55b5d930d8cef077b32f9",
       "dataSource": "simulation",
       "metadata": {
-        "operator_name": "VRM demo operator",
+        "operator_name": "Testnet demo operator",
         "photo_url": "",
-        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller.",
         "vrm_site_id": "1089342",
         "data_source": "simulation",
         "display_name": "Nakuru — Synthetic Solar Kiosk",
@@ -1003,7 +1136,8 @@
         "country": "Kenya",
         "latitude": -0.3031,
         "longitude": 36.08,
-        "description": "Synthetic VRM installation used for demonstration; telemetry is simulated."
+        "description": "Synthetic VRM installation used for demonstration; telemetry is simulated.",
+        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller."
       }
     },
     "8": {
@@ -1011,9 +1145,8 @@
       "createTx": "e17a5a65cae296e545b4050c52c07e3a4c90e8faddf537c5135c19a38b08f3c9",
       "dataSource": "simulation",
       "metadata": {
-        "operator_name": "VRM demo operator",
+        "operator_name": "Testnet demo operator",
         "photo_url": "",
-        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller.",
         "vrm_site_id": "1089342",
         "data_source": "simulation",
         "display_name": "Nakuru — Synthetic Solar Kiosk",
@@ -1021,7 +1154,8 @@
         "country": "Kenya",
         "latitude": -0.3031,
         "longitude": 36.08,
-        "description": "Synthetic VRM installation used for demonstration; telemetry is simulated."
+        "description": "Synthetic VRM installation used for demonstration; telemetry is simulated.",
+        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller."
       }
     },
     "9": {
@@ -1029,9 +1163,8 @@
       "createTx": "6ae50962ed6d13f5fdc270b69ebb3b01dc808b271438718da8103d95a54d7a03",
       "dataSource": "simulation",
       "metadata": {
-        "operator_name": "VRM demo operator",
+        "operator_name": "Testnet demo operator",
         "photo_url": "",
-        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller.",
         "vrm_site_id": "1089340",
         "data_source": "simulation",
         "display_name": "Kogelo — Synthetic Solar Kiosk",
@@ -1039,7 +1172,8 @@
         "country": "Kenya",
         "latitude": -0.14653,
         "longitude": 34.12924,
-        "description": "Synthetic VRM installation used for demonstration; telemetry is simulated."
+        "description": "Synthetic VRM installation used for demonstration; telemetry is simulated.",
+        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller."
       }
     },
     "10": {
@@ -1047,9 +1181,8 @@
       "createTx": "ad90a313816cabeb81f2b91efcfa6bd2efa2f4992dd8d364c74c79ff4669d8e7",
       "dataSource": "simulation",
       "metadata": {
-        "operator_name": "VRM demo operator",
+        "operator_name": "Testnet demo operator",
         "photo_url": "",
-        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller.",
         "vrm_site_id": "1089341",
         "data_source": "simulation",
         "display_name": "Mto wa Mbu — Synthetic Solar Kiosk",
@@ -1057,27 +1190,100 @@
         "country": "Tanzania",
         "latitude": -3.3767101,
         "longitude": 35.8558004,
-        "description": "Synthetic VRM installation used for demonstration; telemetry is simulated."
+        "description": "Synthetic VRM installation used for demonstration; telemetry is simulated.",
+        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller."
+      }
+    },
+    "11": {
+      "vrmSiteId": "209689",
+      "createTx": "0eaa59456514e1fd09cac3d4daa71b99bba4bc71676069b8fbfdd815eeb91aa2",
+      "dataSource": "vrm",
+      "metadata": {
+        "operator_name": "Testnet demo operator",
+        "photo_url": "",
+        "vrm_site_id": "209689",
+        "data_source": "vrm",
+        "display_name": "Victron demo: Off-grid",
+        "town": "",
+        "country": "",
+        "description": "Test loan repaid from a real system that Victron shares publicly for demonstrations. It is not one of our kiosks.",
+        "kit_description": "See the equipment list Victron reports for this site."
+      }
+    },
+    "12": {
+      "vrmSiteId": "1089342",
+      "createTx": "fe9bf31bb26cd4ca101d7cb7b5a3abfcb6f2fed5fdf177b21f797a433108c054",
+      "dataSource": "simulation",
+      "metadata": {
+        "operator_name": "Testnet demo operator",
+        "photo_url": "",
+        "vrm_site_id": "1089342",
+        "data_source": "simulation",
+        "display_name": "Nakuru — Synthetic Solar Kiosk",
+        "town": "Nakuru",
+        "country": "Kenya",
+        "latitude": -0.3031,
+        "longitude": 36.08,
+        "description": "Synthetic VRM installation used for demonstration; telemetry is simulated.",
+        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller."
+      }
+    },
+    "13": {
+      "vrmSiteId": "1089340",
+      "createTx": "1bff169bc6c0e46f0c6aeb43b82232b9e168363f10971d11d9390511a58c5ba9",
+      "dataSource": "simulation",
+      "metadata": {
+        "operator_name": "Testnet demo operator",
+        "photo_url": "",
+        "vrm_site_id": "1089340",
+        "data_source": "simulation",
+        "display_name": "Kogelo — Synthetic Solar Kiosk",
+        "town": "Kogelo",
+        "country": "Kenya",
+        "latitude": -0.14653,
+        "longitude": 34.12924,
+        "description": "Synthetic VRM installation used for demonstration; telemetry is simulated.",
+        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller."
+      }
+    },
+    "14": {
+      "vrmSiteId": "1089341",
+      "createTx": "a6317c5985df8a587e967e30436c4933a591e2224f192c2ff98d67190a22fc8e",
+      "dataSource": "simulation",
+      "metadata": {
+        "operator_name": "Testnet demo operator",
+        "photo_url": "",
+        "vrm_site_id": "1089341",
+        "data_source": "simulation",
+        "display_name": "Mto wa Mbu — Synthetic Solar Kiosk",
+        "town": "Mto wa Mbu",
+        "country": "Tanzania",
+        "latitude": -3.3767101,
+        "longitude": 35.8558004,
+        "description": "Synthetic VRM installation used for demonstration; telemetry is simulated.",
+        "kit_description": "Solar panels, battery bank, charging points, and Victron charge controller."
       }
     }
   },
   "verification": {
-    "loanId": "10",
-    "reportCount": 21,
+    "loanId": "11",
+    "reportCount": 14,
     "weekCount": 1,
+    "principal": "50000000",
+    "returnBps": 1000,
     "contributions": [
       "10000000",
       "20000000",
       "20000000"
     ],
     "claims": [
-      "12500000",
-      "25000000",
-      "25000000"
+      "11000000",
+      "22000000",
+      "22000000"
     ],
-    "totalPaid": "62500000",
-    "totalClaimed": "62500000",
-    "verifiedAt": "2026-12-28T08:12:17.756Z",
-    "dataSource": "simulation"
+    "totalPaid": "55000000",
+    "totalClaimed": "55000000",
+    "verifiedAt": "2026-12-28T10:30:27.489Z",
+    "dataSource": "vrm"
   }
 }

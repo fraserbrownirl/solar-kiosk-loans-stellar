@@ -20,7 +20,7 @@ export const EMPTY_LOAN_FORM = {
   latitude: "",
   longitude: "",
   principal: "5",
-  return_percent: "25",
+  return_percent: "10",
   rate_per_kwh: "0.01",
   funding_deadline: "",
   supplier: "",

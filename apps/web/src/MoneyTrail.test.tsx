@@ -1,3 +1,4 @@
+import { formatToken } from "@solar/shared";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -33,8 +34,9 @@ describe("testnet money trail", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(`${reportCount} backfilled daily reports`)).toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(transactions.length);
-    expect(screen.getByText("6.25 USDC")).toBeInTheDocument();
-    expect(screen.getByText("1.25")).toBeInTheDocument();
+    const { totalPaid, claims } = evidence.verification;
+    expect(screen.getByText(`${formatToken(totalPaid)} USDC`)).toBeInTheDocument();
+    expect(screen.getByText(formatToken(claims[0]!))).toBeInTheDocument();
     expect(screen.getByText("0.00 USDC")).toBeInTheDocument();
   });
 

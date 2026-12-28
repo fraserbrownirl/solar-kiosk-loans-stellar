@@ -1,3 +1,4 @@
+import { DAY_SECONDS } from "@solar/shared";
 import type { FastifyInstance } from "fastify";
 
 import type { AppOptions } from "../app.js";
@@ -77,6 +78,29 @@ export function registerPublicRoutes(app: FastifyInstance, options: AppOptions):
       const loan = await getLoan(db, request.params.id);
       if (!loan) throw new HttpError(404, "Loan not found");
       return vrm.energy(loan.vrm_site_id, from, to);
+    },
+  );
+
+  // Lets anyone compare a signed report with what Victron shows for the same day.
+  app.get<{ Params: { id: string; day: number } }>(
+    "/loans/:id/victron/:day",
+    { schema: routes.victron, config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },
+    async (request) => {
+      const { id, day } = request.params;
+      if (day % DAY_SECONDS !== 0) throw new HttpError(400, "day must be a UTC midnight timestamp");
+      const loan = await getLoan(db, id);
+      if (!loan) throw new HttpError(404, "Loan not found");
+      if (!loan.vrm_site_id) throw new HttpError(409, "Loan has no VRM site");
+      try {
+        const [readings, devices] = await Promise.all([
+          vrm.solarDay(loan.vrm_site_id, day),
+          vrm.devices(loan.vrm_site_id),
+        ]);
+        return { siteId: loan.vrm_site_id, day, readings, devices };
+      } catch (error) {
+        request.log.warn({ error }, "VRM comparison unavailable");
+        throw new HttpError(502, "This Victron system is not open to this app right now");
+      }
     },
   );
 

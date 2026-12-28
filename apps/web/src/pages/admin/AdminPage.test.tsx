@@ -89,7 +89,7 @@ describe("AdminPage", () => {
       const terms = scValToNative(app.submit.mock.calls[0]![1][1]!) as Record<string, unknown>;
       expect(terms).toMatchObject({
         principal: 50_000_000n,
-        return_bps: 2500,
+        return_bps: 1000,
         rate_per_kwh: 100_000n,
         reporter: OTHER_WALLET,
       });

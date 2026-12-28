@@ -16,17 +16,11 @@ const now = Math.floor(Date.now() / 1000);
 for (const siteId of sites) {
   if (!/^\d+$/.test(siteId)) throw new Error(`Invalid VRM site ID: ${siteId}`);
   await client.overallStats(siteId);
-  const stats = await client.hourlyStats(siteId, now - 7 * 86_400, now);
-  const points = stats?.records?.kwh ?? [];
-  if (points.length === 0) throw new Error(`No solar readings returned for site ${siteId}`);
-  for (const [timestamp, kwh] of points) {
-    if (!Number.isFinite(timestamp) || !Number.isFinite(kwh) || kwh < 0) {
-      throw new Error(`Invalid solar reading for site ${siteId}`);
-    }
-  }
-  const latest = Math.max(...points.map(([timestamp]) => Math.floor(timestamp / 1000)));
+  const points = await client.energy(siteId, now - 7 * 86_400, now);
+  const latest = points.at(-1);
+  if (!latest) throw new Error(`No solar readings returned for site ${siteId}`);
   console.log(
-    `[simulation] ${siteId}: ${points.length} solar readings; latest ${new Date(latest * 1000).toISOString()}`,
+    `[simulation] ${siteId}: ${points.length} solar readings; latest ${new Date(latest.timestamp * 1000).toISOString()}`,
   );
 }
 console.log(

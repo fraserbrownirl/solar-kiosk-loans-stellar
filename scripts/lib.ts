@@ -50,6 +50,8 @@ export interface Evidence {
     loanId: string;
     reportCount: number;
     weekCount: number;
+    principal?: string;
+    returnBps?: number;
     contributions: string[];
     claims: string[];
     totalPaid: string;

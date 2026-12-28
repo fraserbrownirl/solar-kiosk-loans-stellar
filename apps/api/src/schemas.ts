@@ -139,6 +139,15 @@ export const sharedSchemas = [
   named("Report", report),
   named("Week", week),
   named("Position", position),
+  named("VictronComparison", {
+    siteId: text,
+    day: time,
+    readings: report.readings,
+    devices: {
+      type: "array",
+      items: object({ type: text, product: text, lastSeen: nullable(time) }),
+    },
+  }),
   named("ReporterStatus", reporterStatus),
 ];
 
@@ -230,6 +239,12 @@ export const routes = {
     params: loanParams,
     querystring: object({ from: time, to: time }),
     response: responses({ type: "array", items: object({ timestamp: time, wh: energy }) }, [404]),
+  },
+  victron: {
+    tags: ["public"],
+    summary: "Victron's own solar readings for one day, to compare with the signed report",
+    params: object({ id: loanId, day: { ...time, minimum: 0 } }),
+    response: responses(ref("VictronComparison"), [404, 409, 502]),
   },
   positions: {
     tags: ["public"],

@@ -40,13 +40,7 @@ import {
 import { metadataFor, parseDataSource } from "./metadata.js";
 
 const PRINCIPAL = parseToken("5");
-const RETURN_BPS = 2500;
-const TOTAL_OWED = parseToken("6.25");
-const SHARES = [
-  { contribution: parseToken("1"), claim: parseToken("1.25") },
-  { contribution: parseToken("2"), claim: parseToken("2.5") },
-  { contribution: parseToken("2"), claim: parseToken("2.5") },
-];
+const CONTRIBUTIONS = ["1", "2", "2"].map(parseToken);
 const MAX_BACKFILL_DAYS = MAX_BACKFILL_SECONDS / DAY_SECONDS;
 
 function verify(condition: unknown, message: string): asserts condition {
@@ -65,6 +59,10 @@ const backfillDays = Number(process.env.E2E_BACKFILL_DAYS ?? "14");
 if (!Number.isInteger(backfillDays) || backfillDays < 1 || backfillDays > MAX_BACKFILL_DAYS) {
   throw new Error(`E2E_BACKFILL_DAYS must be an integer between 1 and ${MAX_BACKFILL_DAYS}`);
 }
+const returnBps = Number(process.env.E2E_RETURN_BPS ?? "1000");
+if (!Number.isInteger(returnBps) || returnBps < 0 || returnBps > 10_000) {
+  throw new Error("E2E_RETURN_BPS must be an integer between 0 and 10000");
+}
 const vrmSiteId = process.env.E2E_VRM_SITE_ID ?? "209689";
 const dataSource = parseDataSource("E2E_DATA_SOURCE", process.env.E2E_DATA_SOURCE);
 if (dataSource === "simulation" && selectedNetwork !== "testnet") {
@@ -77,7 +75,7 @@ const operator = roleKey("OPERATOR");
 const supplier = roleKey("SUPPLIER");
 const lenders = ["LENDER_1", "LENDER_2", "LENDER_3"].map((role, index) => ({
   key: roleKey(role),
-  ...SHARES[index]!,
+  contribution: CONTRIBUTIONS[index]!,
 }));
 
 const evidence = readEvidence(selectedNetwork);
@@ -142,24 +140,36 @@ async function openLoan(): Promise<string> {
     (loanId) => `Create E2E loan #${loanId}`,
     {
       principal: PRINCIPAL.toString(),
-      return_bps: RETURN_BPS,
+      return_bps: returnBps,
       rate_per_kwh: ratePerKwh.toString(),
       funding_deadline: Math.floor(Date.now() / 1000) + 3600,
       supplier: supplier.publicKey(),
       operator: operator.publicKey(),
       reporter: reporter.publicKey(),
     },
-    metadataFor(vrmSiteId, "Stellar end-to-end solar kiosk", dataSource),
+    metadataFor(vrmSiteId, dataSource),
   );
   milestone(`Created loan #${id}: ${explorerUrl}/tx/${hash}`);
   return id;
 }
 
+/** A loan reused through E2E_LOAN_ID keeps the return it was created with. */
+function withReturn(amount: bigint, loan: Loan): bigint {
+  return (amount * BigInt(10_000 + loan.terms.return_bps)) / 10_000n;
+}
+
 async function verifyTerms(id: string): Promise<void> {
-  const { terms, total_owed } = await chain.loan(id);
+  const loan = await chain.loan(id);
+  const { terms, total_owed } = loan;
   verify(terms.principal === PRINCIPAL.toString(), "loan principal is not 5 tokens");
-  verify(terms.return_bps === RETURN_BPS, "fixed return is not 25%");
-  verify(total_owed === TOTAL_OWED.toString(), "total owed is not 6.25 tokens");
+  verify(
+    process.env.E2E_LOAN_ID || terms.return_bps === returnBps,
+    "fixed return does not match E2E_RETURN_BPS",
+  );
+  verify(
+    total_owed === withReturn(PRINCIPAL, loan).toString(),
+    "total owed is not the principal plus the fixed return",
+  );
   verify(terms.rate_per_kwh === ratePerKwh.toString(), "rate does not match E2E_RATE_PER_KWH");
   verify(terms.supplier === supplier.publicKey(), "supplier does not match the configured role");
   verify(terms.operator === operator.publicKey(), "operator does not match the configured role");
@@ -214,7 +224,8 @@ async function activate(id: string): Promise<void> {
 async function runBackend(id: string): Promise<void> {
   await indexer.runOnce();
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    if (BigInt((await chain.loan(id)).total_invoiced) >= TOTAL_OWED) break;
+    const { total_invoiced, total_owed } = await chain.loan(id);
+    if (total_invoiced === total_owed) break;
     await jobs.runHourly();
   }
   await indexer.runOnce();
@@ -288,12 +299,15 @@ async function verifySettlement(id: string): Promise<Loan> {
   verify(loan.total_paid === loan.total_owed, "total paid does not equal total owed");
   verify(loan.total_claimed === loan.total_paid, "total claimed does not equal total paid");
   verify((await chain.lenders(id)).length === lenders.length, "unexpected number of lenders");
-  for (const [index, { key, contribution, claim: expected }] of lenders.entries()) {
+  for (const [index, { key, contribution }] of lenders.entries()) {
     const name = `lender ${index + 1}`;
     const position = await chain.position(id, key.publicKey());
     verify(position, `${name} has no position`);
     verify(position.contributed === contribution.toString(), `${name} contribution is incorrect`);
-    verify(position.claimed === expected.toString(), `${name} claim is incorrect`);
+    verify(
+      position.claimed === withReturn(contribution, loan).toString(),
+      `${name} claim is incorrect`,
+    );
     verify(position.pending_scaled === "0", `${name} has an unclaimed remainder`);
     const { rows } = await db.query<{ contributed: string; claimed: string }>(
       "SELECT contributed, claimed FROM positions WHERE id = $1 AND lender = $2",
@@ -332,8 +346,10 @@ evidence.verification = {
   loanId: id,
   reportCount: reports.length,
   weekCount: weeks.length,
+  principal: PRINCIPAL.toString(),
+  returnBps: settled.terms.return_bps,
   contributions: lenders.map(({ contribution }) => contribution.toString()),
-  claims: lenders.map(({ claim: amount }) => amount.toString()),
+  claims: lenders.map(({ contribution }) => withReturn(contribution, settled).toString()),
   totalPaid: settled.total_paid,
   totalClaimed: settled.total_claimed,
   verifiedAt: new Date().toISOString(),

@@ -1,23 +1,53 @@
 import { DAY_SECONDS } from "@solar/shared";
 import { describe, expect, it } from "vitest";
 
-import fixture from "./fixtures/vrm-demo-209689.json" with { type: "json" };
-import { parseDailyVrmResponse, VrmClient, type VrmStatsResponse } from "./vrm.js";
+import fixtureJson from "./fixtures/vrm-demo-209689.json" with { type: "json" };
+import { parseDailyVrmResponse, solarSeries, VrmClient, type VrmStatsResponse } from "./vrm.js";
+
+const fixture = fixtureJson as unknown as VrmStatsResponse & {
+  totals: { total_solar_yield: number };
+};
+const FIXTURE_DAY = 1_797_984_000;
 
 const DAY = 1_767_225_600;
 
 function response(points: Array<[number, number]>): VrmStatsResponse {
-  return { records: { kwh: points } };
+  return { records: { kwh: points, Pc: points } };
 }
 
 describe("VRM daily reports", () => {
   it("parses stored Victron demo responses into 24 hourly Wh readings", () => {
-    const report = parseDailyVrmResponse(fixture as unknown as VrmStatsResponse, DAY);
+    const report = parseDailyVrmResponse(fixture, FIXTURE_DAY);
     expect(report.kind).toBe("report");
     expect(report.readings).toHaveLength(24);
-    expect(report.readings.slice(0, 4)).toEqual([120, 110, 90, 0]);
-    expect(report.whTotal).toBe(320n);
-    expect(report.latestDataAt).toBe(DAY + DAY_SECONDS + 3);
+    expect(report.latestDataAt).toBeGreaterThanOrEqual(FIXTURE_DAY + DAY_SECONDS);
+  });
+
+  it("bills solar only, matching the total Victron shows on its own dashboard", () => {
+    const report = parseDailyVrmResponse(fixture, FIXTURE_DAY);
+    const victronWh = Math.round(fixture.totals.total_solar_yield * 1000);
+    expect(Math.abs(Number(report.whTotal) - victronWh)).toBeLessThanOrEqual(24);
+    expect(report.readings.slice(0, 5)).toEqual([0, 0, 0, 0, 0]);
+    const everyFlow = (fixture.records?.kwh || []).reduce((sum, [, kwh]) => sum + kwh, 0);
+    expect(everyFlow * 1000).toBeGreaterThan(Number(report.whTotal) * 1.3);
+  });
+
+  it("reports zero for an online day without sun and ignores flows Victron marks as absent", () => {
+    const report = parseDailyVrmResponse(
+      {
+        records: {
+          kwh: [
+            [DAY * 1000, 2],
+            [(DAY + DAY_SECONDS) * 1000, 1],
+          ],
+          Pc: false,
+          Pb: [[(DAY + DAY_SECONDS) * 1000, 1]],
+        },
+      },
+      DAY,
+    );
+    expect(report.kind).toBe("report");
+    expect(report.whTotal).toBe(0n);
   });
 
   it("holds partial days until VRM has a point after day end", () => {
@@ -163,21 +193,31 @@ describe("VRM client", () => {
     expect(paths).toEqual([]);
   });
 
-  it("charts energy in watt-hours, dropping unusable points", async () => {
+  it("charts solar energy in watt-hours", async () => {
+    const at = DAY * 1000;
+    const { client } = demoClient((path) =>
+      path === "/auth/loginAsDemo"
+        ? json({ token: "opaque" })
+        : json({ records: { kwh: [[at, 9]], Pc: [[at, 1]], Pb: [[at, 0.25]], Pg: false } }),
+    );
+    expect(await client.energy("1", DAY, DAY + 3600)).toEqual([{ timestamp: DAY, wh: "1250" }]);
+    expect((await client.solarDay("1", DAY)).slice(0, 2)).toEqual([1250, 0]);
+  });
+
+  it("lists the equipment on site", async () => {
     const { client } = demoClient((path) =>
       path === "/auth/loginAsDemo"
         ? json({ token: "opaque" })
         : json({
             records: {
-              kwh: [
-                [DAY * 1000, 1.25],
-                [DAY * 1000, -1],
-                [DAY * 1000, null],
-              ],
+              devices: [{ name: "Gateway", productName: "Cerbo GX", lastConnection: 5 }, {}],
             },
           }),
     );
-    expect(await client.energy("1", DAY, DAY + 3600)).toEqual([{ timestamp: DAY, wh: "1250" }]);
+    expect(await client.devices("1")).toEqual([
+      { type: "Gateway", product: "Cerbo GX", lastSeen: 5 },
+      { type: "Device", product: "Unknown product", lastSeen: null },
+    ]);
   });
 
   it("requires a token in production", () => {
@@ -191,7 +231,7 @@ describe("live Victron demo API", () => {
     async () => {
       const client = new VrmClient({ mode: "demo" });
       const stats = await client.hourlyStats("209689", DAY, DAY + DAY_SECONDS);
-      const points = stats?.records?.kwh ?? [];
+      const points = solarSeries(stats);
       expect(points.length).toBeGreaterThan(0);
       for (const [timestamp, kwh] of points) {
         expect(Number.isFinite(timestamp)).toBe(true);
