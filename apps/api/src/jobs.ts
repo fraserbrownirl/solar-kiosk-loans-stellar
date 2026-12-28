@@ -1,10 +1,4 @@
-import {
-  DAY_SECONDS,
-  daysBetween,
-  WEEK_SECONDS,
-  type Loan,
-  weekStart,
-} from "@solar/shared";
+import { DAY_SECONDS, daysBetween, WEEK_SECONDS, type Loan, weekStart } from "@solar/shared";
 import { Address, rpc, xdr } from "@stellar/stellar-sdk";
 
 import { StellarService, u64 } from "./chain.js";
@@ -32,17 +26,24 @@ export class Jobs {
     return loans.filter((loan) => loan.phase === "Active");
   }
 
-  private async updateVrmStatus(id: string, latestDataAt: number | null, error: string | null): Promise<void> {
-    await this.db.query(
-      "UPDATE loans SET last_vrm_data_at = $2, vrm_error = $3 WHERE id = $1",
-      [id, latestDataAt, error],
-    );
+  private async updateVrmStatus(
+    id: string,
+    latestDataAt: number | null,
+    error: string | null,
+  ): Promise<void> {
+    await this.db.query("UPDATE loans SET last_vrm_data_at = $2, vrm_error = $3 WHERE id = $1", [
+      id,
+      latestDataAt,
+      error,
+    ]);
   }
 
   async runReporter(): Promise<void> {
     const ledgerTime = await this.chain.latestLedgerTime();
     for (const loan of await this.activeLoans()) {
-      const metadata = await this.db.query("SELECT vrm_site_id FROM loans WHERE id = $1", [loan.id]);
+      const metadata = await this.db.query("SELECT vrm_site_id FROM loans WHERE id = $1", [
+        loan.id,
+      ]);
       const siteId = metadata.rows[0]?.vrm_site_id as string | undefined;
       if (!siteId) continue;
       const stored = await this.db.query("SELECT day FROM reports WHERE id = $1", [loan.id]);
@@ -57,7 +58,11 @@ export class Jobs {
             existing.add(day);
           }
         } catch (error) {
-          await this.updateVrmStatus(loan.id, null, error instanceof Error ? error.message : String(error));
+          await this.updateVrmStatus(
+            loan.id,
+            null,
+            error instanceof Error ? error.message : String(error),
+          );
         }
       }
     }
@@ -66,7 +71,9 @@ export class Jobs {
   async runCloser(): Promise<void> {
     const ledgerTime = await this.chain.latestLedgerTime();
     for (const loan of await this.activeLoans()) {
-      const metadata = await this.db.query("SELECT vrm_site_id FROM loans WHERE id = $1", [loan.id]);
+      const metadata = await this.db.query("SELECT vrm_site_id FROM loans WHERE id = $1", [
+        loan.id,
+      ]);
       const siteId = metadata.rows[0]?.vrm_site_id as string | undefined;
       if (!siteId) continue;
       let current = loan;
@@ -82,14 +89,22 @@ export class Jobs {
             states.push(report.kind);
           }
         } catch (error) {
-          await this.updateVrmStatus(current.id, null, error instanceof Error ? error.message : String(error));
+          await this.updateVrmStatus(
+            current.id,
+            null,
+            error instanceof Error ? error.message : String(error),
+          );
           break;
         }
         const decision = weekCanClose(current, ledgerTime, states);
         if (!decision.close) break;
         await this.queue.enqueue("close_week", current.id, { week: current.next_week });
         if (decision.overdue) {
-          await this.updateVrmStatus(current.id, null, "Week closed with missing VRM days after 14 days");
+          await this.updateVrmStatus(
+            current.id,
+            null,
+            "Week closed with missing VRM days after 14 days",
+          );
         }
         await this.queue.processAll();
         await this.runIndexer();
@@ -119,18 +134,22 @@ export class Jobs {
   }
 
   async runStorageKeeper(): Promise<void> {
-    const instanceNeedsBump = await this.needsBump(xdr.ScVal.scvSymbol("LoanCount"), "instance" as rpc.Durability);
+    const instanceNeedsBump = await this.needsBump(
+      xdr.ScVal.scvSymbol("LoanCount"),
+      "instance" as rpc.Durability,
+    );
     const ids = await this.chain.loanIds();
     for (const id of ids) {
       const loan = await this.chain.loan(id);
-      if (loan.phase === "Repaid" && loan.total_claimed === loan.total_paid && !instanceNeedsBump) continue;
+      if (loan.phase === "Repaid" && loan.total_claimed === loan.total_paid && !instanceNeedsBump)
+        continue;
       let baseNeedsBump = instanceNeedsBump;
       for (const key of [
         this.dataKey("Loan", [u64(id)]),
         this.dataKey("Lenders", [u64(id)]),
         this.dataKey("OpenWeeks", [u64(id)]),
       ]) {
-        baseNeedsBump = baseNeedsBump || await this.needsBump(key, rpc.Durability.Persistent);
+        baseNeedsBump = baseNeedsBump || (await this.needsBump(key, rpc.Durability.Persistent));
       }
       if (baseNeedsBump) await this.queue.enqueue("bump", id, { lenders: [], weeks: [], days: [] });
 
@@ -144,12 +163,12 @@ export class Jobs {
       if (loan.first_day) {
         const today = Math.floor((await this.chain.latestLedgerTime()) / DAY_SECONDS) * DAY_SECONDS;
         for (const day of daysBetween(loan.first_day, today)) {
-          if (!await this.chain.report(id, day)) continue;
+          if (!(await this.chain.report(id, day))) continue;
           const key = this.dataKey("Report", [u64(id), u64(day)]);
           if (await this.needsBump(key, rpc.Durability.Persistent)) days.push(day);
         }
         for (let week = weekStart(loan.first_day); week < loan.next_week; week += WEEK_SECONDS) {
-          if (!await this.chain.week(id, week)) continue;
+          if (!(await this.chain.week(id, week))) continue;
           const key = this.dataKey("Week", [u64(id), u64(week)]);
           if (await this.needsBump(key, rpc.Durability.Persistent)) weeks.push(week);
         }

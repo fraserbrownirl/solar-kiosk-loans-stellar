@@ -18,14 +18,25 @@ describe("reporter scheduling", () => {
   });
 
   it("returns no days outside the active phase", () => {
-    expect(missingReportDays({ first_day: FIRST_DAY, next_week: 0, phase: "Repaid" }, new Set(), NOW)).toEqual([]);
+    expect(
+      missingReportDays({ first_day: FIRST_DAY, next_week: 0, phase: "Repaid" }, new Set(), NOW),
+    ).toEqual([]);
   });
 
   it("waits for the grace period and unresolved VRM data", () => {
     const loan = { next_week: weekStart(FIRST_DAY), phase: "Active" as const };
-    expect(weekCanClose(loan, weekReadyAt(loan.next_week) - 1, [])).toEqual({ close: false, overdue: false });
-    expect(weekCanClose(loan, weekReadyAt(loan.next_week), ["report", "pending"])).toEqual({ close: false, overdue: false });
-    expect(weekCanClose(loan, weekReadyAt(loan.next_week), ["report", "no-data"])).toEqual({ close: true, overdue: false });
+    expect(weekCanClose(loan, weekReadyAt(loan.next_week) - 1, [])).toEqual({
+      close: false,
+      overdue: false,
+    });
+    expect(weekCanClose(loan, weekReadyAt(loan.next_week), ["report", "pending"])).toEqual({
+      close: false,
+      overdue: false,
+    });
+    expect(weekCanClose(loan, weekReadyAt(loan.next_week), ["report", "no-data"])).toEqual({
+      close: true,
+      overdue: false,
+    });
   });
 
   it("closes an overdue week with missing days flagged", () => {
@@ -59,8 +70,14 @@ describe("serial reporter queue", () => {
   it("runs every task in order", async () => {
     const order: number[] = [];
     const results = await serialQueue([
-      async () => { order.push(1); return "first"; },
-      async () => { order.push(2); return "second"; },
+      async () => {
+        order.push(1);
+        return "first";
+      },
+      async () => {
+        order.push(2);
+        return "second";
+      },
     ]);
     expect(order).toEqual([1, 2]);
     expect(results).toEqual(["first", "second"]);

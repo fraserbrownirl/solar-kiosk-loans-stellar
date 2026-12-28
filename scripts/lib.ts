@@ -2,7 +2,13 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { configFromEnv, type LoanMetadataInput, type LoanTerms, type NetworkName, type PublicConfig } from "@solar/shared";
+import {
+  configFromEnv,
+  type LoanMetadataInput,
+  type LoanTerms,
+  type NetworkName,
+  type PublicConfig,
+} from "@solar/shared";
 import {
   Address,
   BASE_FEE,
@@ -27,7 +33,10 @@ export interface Evidence {
   wasmHash?: string;
   sourceCommit?: string;
   transactions: Array<{ step: string; hash: string; explorer: string }>;
-  loans?: Record<string, { vrmSiteId: string; createTx: string; dataSource?: "vrm" | "simulation" }>;
+  loans?: Record<
+    string,
+    { vrmSiteId: string; createTx: string; dataSource?: "vrm" | "simulation" }
+  >;
   verification?: {
     loanId: string;
     reportCount: number;
@@ -69,7 +78,8 @@ export function roleKey(role: string): Keypair {
 
 export function network(): NetworkName {
   const value = process.env.STELLAR_NETWORK ?? "testnet";
-  if (value !== "testnet" && value !== "mainnet") throw new Error("STELLAR_NETWORK must be testnet or mainnet");
+  if (value !== "testnet" && value !== "mainnet")
+    throw new Error("STELLAR_NETWORK must be testnet or mainnet");
   return value;
 }
 
@@ -98,8 +108,17 @@ export function saveEvidence(evidence: Evidence): void {
   writeFileSync(deploymentPath(evidence.network), `${JSON.stringify(evidence, null, 2)}\n`);
 }
 
-export function record(evidence: Evidence, step: string, hash: string, configValue: PublicConfig): void {
-  if (!evidence.transactions.some((transaction) => transaction.step === step && transaction.hash === hash)) {
+export function record(
+  evidence: Evidence,
+  step: string,
+  hash: string,
+  configValue: PublicConfig,
+): void {
+  if (
+    !evidence.transactions.some(
+      (transaction) => transaction.step === step && transaction.hash === hash,
+    )
+  ) {
     evidence.transactions.push({ step, hash, explorer: `${configValue.explorerUrl}/tx/${hash}` });
   }
   saveEvidence(evidence);
@@ -112,10 +131,13 @@ export async function sendPrepared(
 ): Promise<{ hash: string; response: rpc.Api.GetSuccessfulTransactionResponse }> {
   transaction.sign(signer);
   const sent = await server.sendTransaction(transaction);
-  if (sent.status === "ERROR") throw new Error(sent.errorResult?.toXDR("base64") ?? "Transaction rejected");
-  if (sent.status === "TRY_AGAIN_LATER") throw new Error("Network busy; retry the same transaction");
+  if (sent.status === "ERROR")
+    throw new Error(sent.errorResult?.toXDR("base64") ?? "Transaction rejected");
+  if (sent.status === "TRY_AGAIN_LATER")
+    throw new Error("Network busy; retry the same transaction");
   const final = await server.pollTransaction(sent.hash, { attempts: 40 });
-  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`Transaction ${sent.hash} did not succeed`);
+  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS)
+    throw new Error(`Transaction ${sent.hash} did not succeed`);
   return { hash: sent.hash, response: final };
 }
 
@@ -127,10 +149,13 @@ export async function invoke(
 ): Promise<{ hash: string; result: unknown }> {
   const signed = await chain.signedInvocation(signer, method, args);
   const sent = await chain.rpc.sendTransaction(signed.transaction);
-  if (sent.status === "ERROR") throw new Error(sent.errorResult?.toXDR("base64") ?? "Transaction rejected");
-  if (sent.status === "TRY_AGAIN_LATER") throw new Error("Network busy; retry the same transaction");
+  if (sent.status === "ERROR")
+    throw new Error(sent.errorResult?.toXDR("base64") ?? "Transaction rejected");
+  if (sent.status === "TRY_AGAIN_LATER")
+    throw new Error("Network busy; retry the same transaction");
   const final = await chain.rpc.pollTransaction(sent.hash, { attempts: 40 });
-  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`Transaction ${sent.hash} did not succeed`);
+  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS)
+    throw new Error(`Transaction ${sent.hash} did not succeed`);
   return { hash: sent.hash, result: final.returnValue ? scValToNative(final.returnValue) : null };
 }
 
@@ -141,7 +166,10 @@ export async function uploadWasm(
   wasm: Uint8Array,
 ): Promise<{ hash: string; wasmHash: string }> {
   const account = await server.getAccount(owner.publicKey());
-  const transaction = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: passphrase })
+  const transaction = new TransactionBuilder(account, {
+    fee: BASE_FEE,
+    networkPassphrase: passphrase,
+  })
     .addOperation(Operation.uploadContractWasm({ wasm }))
     .setTimeout(300)
     .build();
@@ -193,7 +221,10 @@ export async function createSeededLoan(
   terms: LoanTerms,
   metadata: LoanMetadataInput,
 ): Promise<{ id: string; hash: string }> {
-  const created = await invoke(chain, admin, "create_loan", [address(admin.publicKey()), loanTermsScVal(terms)]);
+  const created = await invoke(chain, admin, "create_loan", [
+    address(admin.publicKey()),
+    loanTermsScVal(terms),
+  ]);
   const id = BigInt(created.result as string | number | bigint).toString();
   const loan = await chain.loan(id);
   await db.transaction(async (client) => {

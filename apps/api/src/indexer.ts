@@ -1,12 +1,6 @@
 import { jsonSafe } from "./db.js";
 import type { Database } from "./db.js";
-import {
-  normalizeLoan,
-  saveLoan,
-  saveReport,
-  saveWeek,
-  StellarService,
-} from "./chain.js";
+import { normalizeLoan, saveLoan, saveReport, saveWeek, StellarService } from "./chain.js";
 import { scValToNative, type rpc } from "@stellar/stellar-sdk";
 import type { PoolClient } from "pg";
 
@@ -40,10 +34,7 @@ export function decodeContractEvent(event: rpc.Api.EventResponse): DecodedEvent 
   };
 }
 
-export async function applyDecodedEvent(
-  client: PoolClient,
-  event: DecodedEvent,
-): Promise<void> {
+export async function applyDecodedEvent(client: PoolClient, event: DecodedEvent): Promise<void> {
   const { loanId: id, data } = event;
   switch (event.name) {
     case "AdminsSet":
@@ -79,13 +70,19 @@ export async function applyDecodedEvent(
       }
       return;
     case "Funded":
-      await client.query("UPDATE loans SET phase = 'Funded', raised = $2 WHERE id = $1", [id, data.raised]);
+      await client.query("UPDATE loans SET phase = 'Funded', raised = $2 WHERE id = $1", [
+        id,
+        data.raised,
+      ]);
       return;
     case "RefundingStarted":
       await client.query("UPDATE loans SET phase = 'Refunding' WHERE id = $1", [id]);
       return;
     case "Refunded":
-      await client.query("UPDATE positions SET refunded = TRUE, contributed = 0 WHERE id = $1 AND lender = $2", [id, data.lender]);
+      await client.query(
+        "UPDATE positions SET refunded = TRUE, contributed = 0 WHERE id = $1 AND lender = $2",
+        [id, data.lender],
+      );
       if (data.raised !== undefined) {
         await client.query("UPDATE loans SET raised = $2 WHERE id = $1", [id, data.raised]);
       }
@@ -134,7 +131,16 @@ export async function applyDecodedEvent(
       await client.query("UPDATE loans SET total_paid = $2 WHERE id = $1", [id, data.total_paid]);
       await client.query(
         "INSERT INTO payments (event_id, id, operator, amount, total_paid, settled, tx_hash, ledger) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING",
-        [event.id, id, data.operator, data.amount, data.total_paid, JSON.stringify(jsonSafe(data.settled)), event.txHash, event.ledger],
+        [
+          event.id,
+          id,
+          data.operator,
+          data.amount,
+          data.total_paid,
+          JSON.stringify(jsonSafe(data.settled)),
+          event.txHash,
+          event.ledger,
+        ],
       );
       for (const settlement of data.settled) {
         await client.query(
@@ -146,10 +152,16 @@ export async function applyDecodedEvent(
       }
       return;
     case "Repaid":
-      await client.query("UPDATE loans SET phase = 'Repaid', total_paid = $2 WHERE id = $1", [id, data.total_paid]);
+      await client.query("UPDATE loans SET phase = 'Repaid', total_paid = $2 WHERE id = $1", [
+        id,
+        data.total_paid,
+      ]);
       return;
     case "Claimed":
-      await client.query("UPDATE loans SET total_claimed = $2 WHERE id = $1", [id, data.total_claimed]);
+      await client.query("UPDATE loans SET total_claimed = $2 WHERE id = $1", [
+        id,
+        data.total_claimed,
+      ]);
       await client.query(
         data.claimed !== undefined
           ? "UPDATE positions SET claimed = $3 WHERE id = $1 AND lender = $2"
@@ -178,7 +190,16 @@ async function recordHistoricalEvent(client: PoolClient, event: DecodedEvent): P
     case "Paid":
       await client.query(
         "INSERT INTO payments (event_id, id, operator, amount, total_paid, settled, tx_hash, ledger) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING",
-        [event.id, id, data.operator, data.amount, data.total_paid, JSON.stringify(jsonSafe(data.settled)), event.txHash, event.ledger],
+        [
+          event.id,
+          id,
+          data.operator,
+          data.amount,
+          data.total_paid,
+          JSON.stringify(jsonSafe(data.settled)),
+          event.txHash,
+          event.ledger,
+        ],
       );
       return;
     case "Claimed":

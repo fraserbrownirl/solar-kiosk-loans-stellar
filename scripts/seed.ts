@@ -30,20 +30,32 @@ await db.migrate();
 evidence.loans ??= {};
 const sites = (process.env.VRM_DEMO_SITES ?? "209689,219742,374891").split(",");
 const dataSource = process.env.VRM_DATA_SOURCE ?? "vrm";
-if (dataSource !== "vrm" && dataSource !== "simulation") throw new Error("VRM_DATA_SOURCE must be vrm or simulation");
+if (dataSource !== "vrm" && dataSource !== "simulation")
+  throw new Error("VRM_DATA_SOURCE must be vrm or simulation");
 for (const [index, siteId] of sites.entries()) {
   if (Object.values(evidence.loans).some((loan) => loan.vrmSiteId === siteId)) continue;
-  const created = await createSeededLoan(chain, db, admin, {
-    principal: parseToken(process.env.SEED_PRINCIPAL ?? "5").toString(),
-    return_bps: 2500,
-    rate_per_kwh: parseToken(process.env.SEED_RATE_PER_KWH ?? "0.1").toString(),
-    funding_deadline: Math.floor(Date.now() / 1000) + 7 * 86_400,
-    supplier: supplier.publicKey(),
-    operator: operator.publicKey(),
-    reporter: reporter.publicKey(),
-  }, { ...metadataFor(siteId, `Solar kiosk demo ${index + 1}`), data_source: dataSource });
+  const created = await createSeededLoan(
+    chain,
+    db,
+    admin,
+    {
+      principal: parseToken(process.env.SEED_PRINCIPAL ?? "5").toString(),
+      return_bps: 2500,
+      rate_per_kwh: parseToken(process.env.SEED_RATE_PER_KWH ?? "0.1").toString(),
+      funding_deadline: Math.floor(Date.now() / 1000) + 7 * 86_400,
+      supplier: supplier.publicKey(),
+      operator: operator.publicKey(),
+      reporter: reporter.publicKey(),
+    },
+    { ...metadataFor(siteId, `Solar kiosk demo ${index + 1}`), data_source: dataSource },
+  );
   evidence.loans[created.id] = { vrmSiteId: siteId, createTx: created.hash };
-  record(evidence, `Create seeded loan #${created.id} on VRM site ${siteId}`, created.hash, selected);
+  record(
+    evidence,
+    `Create seeded loan #${created.id} on VRM site ${siteId}`,
+    created.hash,
+    selected,
+  );
   console.log(`Seeded loan #${created.id} on VRM site ${siteId}`);
 }
 await db.close();

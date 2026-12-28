@@ -8,7 +8,9 @@ import { Database } from "./db.js";
 import { VrmClient } from "./vrm.js";
 
 const enabled = Boolean(process.env.TEST_DATABASE_URL);
-const db = new Database(process.env.TEST_DATABASE_URL ?? "postgres://solar:solar@localhost:5432/solar");
+const db = new Database(
+  process.env.TEST_DATABASE_URL ?? "postgres://solar:solar@localhost:5432/solar",
+);
 const wallet = Keypair.random();
 const config = resolveNetworkConfig("testnet", {
   contractId: "CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF",
@@ -24,7 +26,7 @@ describe.skipIf(!enabled)("API authentication", () => {
     await db.query("TRUNCATE challenges CASCADE");
     const chain = {
       config,
-      query: async (method: string) => method === "admins" ? [wallet.publicKey()] : [],
+      query: async (method: string) => (method === "admins" ? [wallet.publicKey()] : []),
       rpc: { getHealth: async () => ({ status: "healthy" }) },
       nativeBalance: async () => "100000000",
     } as unknown as StellarService;
@@ -55,7 +57,12 @@ describe.skipIf(!enabled)("API authentication", () => {
     const { id, message } = challenge.json();
     const signatureBytes = wallet.signMessage(message);
     const signature = Buffer.from(signatureBytes).toString("base64");
-    expect(Keypair.fromPublicKey(wallet.publicKey()).verifyMessage(message, Uint8Array.from(Buffer.from(signature, "base64")))).toBe(true);
+    expect(
+      Keypair.fromPublicKey(wallet.publicKey()).verifyMessage(
+        message,
+        Uint8Array.from(Buffer.from(signature, "base64")),
+      ),
+    ).toBe(true);
     const login = await app.inject({
       method: "POST",
       url: "/auth/login",

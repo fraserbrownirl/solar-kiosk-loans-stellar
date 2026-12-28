@@ -27,10 +27,7 @@ describe("VRM daily reports", () => {
   });
 
   it("distinguishes an empty completed day from missing data", () => {
-    const report = parseDailyVrmResponse(
-      response([[(DAY + DAY_SECONDS) * 1000 + 3000, 0.5]]),
-      DAY,
-    );
+    const report = parseDailyVrmResponse(response([[(DAY + DAY_SECONDS) * 1000 + 3000, 0.5]]), DAY);
     expect(report.kind).toBe("no-data");
   });
 
@@ -132,10 +129,14 @@ describe("live Victron demo API", () => {
       const report = parseDailyVrmResponse(stats, DAY);
       expect(report.kind).toBe("report");
       expect(report.readings).toHaveLength(24);
-      expect(report.readings.every((reading) => Number.isInteger(reading) && reading >= 0)).toBe(true);
+      expect(report.readings.every((reading) => Number.isInteger(reading) && reading >= 0)).toBe(
+        true,
+      );
       expect(report.whTotal).toBeGreaterThan(0n);
       expect(report.latestDataAt).toBeGreaterThanOrEqual(DAY + DAY_SECONDS);
-      console.info(`[live-vrm] site 209689: ${points.length} points, 24 hourly readings, ${report.whTotal} Wh`);
+      console.info(
+        `[live-vrm] site 209689: ${points.length} points, 24 hourly readings, ${report.whTotal} Wh`,
+      );
     },
     30_000,
   );

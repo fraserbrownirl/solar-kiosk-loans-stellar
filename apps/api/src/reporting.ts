@@ -1,4 +1,11 @@
-import { DAY_SECONDS, daysBetween, utcDayStart, weekReadyAt, weekStart, type Loan } from "@solar/shared";
+import {
+  DAY_SECONDS,
+  daysBetween,
+  utcDayStart,
+  weekReadyAt,
+  weekStart,
+  type Loan,
+} from "@solar/shared";
 
 export function missingReportDays(
   loan: Pick<Loan, "first_day" | "next_week" | "phase">,
@@ -36,13 +43,15 @@ export async function mapConcurrent<T, R>(
 ): Promise<R[]> {
   const results = new Array<R>(values.length);
   let next = 0;
-  await Promise.all(Array.from({ length: Math.min(concurrency, values.length) }, async () => {
-    while (next < values.length) {
-      const index = next;
-      next += 1;
-      results[index] = await map(values[index]!);
-    }
-  }));
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, values.length) }, async () => {
+      while (next < values.length) {
+        const index = next;
+        next += 1;
+        results[index] = await map(values[index]!);
+      }
+    }),
+  );
   return results;
 }
 

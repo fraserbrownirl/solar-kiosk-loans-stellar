@@ -131,13 +131,34 @@ export async function saveLoan(client: PoolClient, loan: Loan): Promise<void> {
 
 export function loanTermsScVal(terms: Loan["terms"]): xdr.ScVal {
   return xdr.ScVal.scvMap([
-    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("funding_deadline"), val: nativeToScVal(BigInt(terms.funding_deadline), { type: "u64" }) }),
-    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("operator"), val: new Address(terms.operator).toScVal() }),
-    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("principal"), val: nativeToScVal(BigInt(terms.principal), { type: "i128" }) }),
-    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("rate_per_kwh"), val: nativeToScVal(BigInt(terms.rate_per_kwh), { type: "i128" }) }),
-    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("reporter"), val: new Address(terms.reporter).toScVal() }),
-    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("return_bps"), val: nativeToScVal(terms.return_bps, { type: "u32" }) }),
-    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("supplier"), val: new Address(terms.supplier).toScVal() }),
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol("funding_deadline"),
+      val: nativeToScVal(BigInt(terms.funding_deadline), { type: "u64" }),
+    }),
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol("operator"),
+      val: new Address(terms.operator).toScVal(),
+    }),
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol("principal"),
+      val: nativeToScVal(BigInt(terms.principal), { type: "i128" }),
+    }),
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol("rate_per_kwh"),
+      val: nativeToScVal(BigInt(terms.rate_per_kwh), { type: "i128" }),
+    }),
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol("reporter"),
+      val: new Address(terms.reporter).toScVal(),
+    }),
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol("return_bps"),
+      val: nativeToScVal(terms.return_bps, { type: "u32" }),
+    }),
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol("supplier"),
+      val: new Address(terms.supplier).toScVal(),
+    }),
   ]);
 }
 
@@ -161,7 +182,10 @@ export class StellarService {
   readonly rpc: rpc.Server;
   readonly contract: Contract;
 
-  constructor(readonly config: PublicConfig, rpcServer?: rpc.Server) {
+  constructor(
+    readonly config: PublicConfig,
+    rpcServer?: rpc.Server,
+  ) {
     this.rpc = rpcServer ?? new rpc.Server(config.rpcUrl, { timeout: 45_000 });
     this.contract = new Contract(config.contractId);
   }
@@ -263,7 +287,11 @@ export class StellarService {
 
   async hasTrustline(addressValue: string): Promise<boolean> {
     const asset = new Asset(this.config.token.code, this.config.token.issuer);
-    const balance = await this.rpc.getAssetBalance(addressValue, asset, this.config.networkPassphrase);
+    const balance = await this.rpc.getAssetBalance(
+      addressValue,
+      asset,
+      this.config.networkPassphrase,
+    );
     return Boolean(balance.balanceEntry?.authorized);
   }
 
@@ -286,7 +314,9 @@ export class StellarService {
     const simulation = await this.rpc.simulateTransaction(transaction);
     if (rpc.Api.isSimulationError(simulation)) {
       const diagnostics = simulation.events.map((event) => event.toXDR("base64")).join("; ");
-      throw new Error(`${method} simulation failed: ${simulation.error}${diagnostics ? `; ${diagnostics}` : ""}`);
+      throw new Error(
+        `${method} simulation failed: ${simulation.error}${diagnostics ? `; ${diagnostics}` : ""}`,
+      );
     }
     return this.rpc.prepareTransaction(transaction);
   }
@@ -339,7 +369,14 @@ export async function saveReport(client: PoolClient, report: ReportView): Promis
      ON CONFLICT (id, day) DO UPDATE SET readings = EXCLUDED.readings,
        wh_total = EXCLUDED.wh_total, submitted_at = EXCLUDED.submitted_at,
        tx_hash = COALESCE(EXCLUDED.tx_hash, reports.tx_hash)`,
-    [report.id, report.day, JSON.stringify(report.readings), report.wh_total, report.submitted_at, report.tx_hash],
+    [
+      report.id,
+      report.day,
+      JSON.stringify(report.readings),
+      report.wh_total,
+      report.submitted_at,
+      report.tx_hash,
+    ],
   );
 }
 

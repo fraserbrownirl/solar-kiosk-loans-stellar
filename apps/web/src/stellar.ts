@@ -1,8 +1,4 @@
-import {
-  assertDeployedTokenMatches,
-  type LoanTerms,
-  type PublicConfig,
-} from "@solar/shared";
+import { assertDeployedTokenMatches, type LoanTerms, type PublicConfig } from "@solar/shared";
 import {
   Address,
   Asset,
@@ -44,12 +40,18 @@ export function readingsScVal(readings: number[]): xdr.ScVal {
 
 export function loanTermsScVal(terms: LoanTerms): xdr.ScVal {
   return xdr.ScVal.scvMap([
-    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("funding_deadline"), val: u64(terms.funding_deadline) }),
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol("funding_deadline"),
+      val: u64(terms.funding_deadline),
+    }),
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("operator"), val: address(terms.operator) }),
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("principal"), val: i128(terms.principal) }),
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("rate_per_kwh"), val: i128(terms.rate_per_kwh) }),
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("reporter"), val: address(terms.reporter) }),
-    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("return_bps"), val: nativeToScVal(terms.return_bps, { type: "u32" }) }),
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol("return_bps"),
+      val: nativeToScVal(terms.return_bps, { type: "u32" }),
+    }),
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("supplier"), val: address(terms.supplier) }),
   ]);
 }
@@ -77,7 +79,7 @@ export function friendlyError(error: unknown): string {
     "17": "Nothing is claimable",
     "18": "The amount is too large",
   };
-  return match?.[1] ? names[match[1]] ?? message : message;
+  return match?.[1] ? (names[match[1]] ?? message) : message;
 }
 
 export class SolarClient {
@@ -85,7 +87,10 @@ export class SolarClient {
   readonly contract: Contract;
   private verification: Promise<void> | null = null;
 
-  constructor(readonly config: PublicConfig, rpcServer?: rpc.Server) {
+  constructor(
+    readonly config: PublicConfig,
+    rpcServer?: rpc.Server,
+  ) {
     this.rpc = rpcServer ?? new rpc.Server(config.rpcUrl, { timeout: 45_000 });
     this.contract = new Contract(config.contractId);
   }
@@ -157,8 +162,11 @@ export class SolarClient {
       networkPassphrase: this.config.networkPassphrase,
       address: wallet.address,
     });
-    const response = await this.rpc.sendTransaction(new Transaction(signedXdr, this.config.networkPassphrase));
-    if (response.status === "ERROR") throw new Error(response.errorResult?.toXDR("base64") ?? "Transaction rejected");
+    const response = await this.rpc.sendTransaction(
+      new Transaction(signedXdr, this.config.networkPassphrase),
+    );
+    if (response.status === "ERROR")
+      throw new Error(response.errorResult?.toXDR("base64") ?? "Transaction rejected");
     if (response.status === "TRY_AGAIN_LATER") throw new Error("The network is busy; try again");
     const final = await this.rpc.pollTransaction(response.hash, { attempts: 30 });
     if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
@@ -204,19 +212,24 @@ export class SolarClient {
       fee: BASE_FEE,
       networkPassphrase: this.config.networkPassphrase,
     })
-      .addOperation(Operation.changeTrust({
-        asset: new Asset(this.config.token.code, this.config.token.issuer),
-      }))
+      .addOperation(
+        Operation.changeTrust({
+          asset: new Asset(this.config.token.code, this.config.token.issuer),
+        }),
+      )
       .setTimebounds(0, Number(ledger.closeTime) + 300)
       .build();
     const signedXdr = await signer(transaction.toXdr(), {
       networkPassphrase: this.config.networkPassphrase,
       address: wallet.address,
     });
-    const response = await this.rpc.sendTransaction(new Transaction(signedXdr, this.config.networkPassphrase));
+    const response = await this.rpc.sendTransaction(
+      new Transaction(signedXdr, this.config.networkPassphrase),
+    );
     if (response.status === "ERROR") throw new Error("Trustline transaction was rejected");
     const final = await this.rpc.pollTransaction(response.hash, { attempts: 30 });
-    if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error("Trustline transaction failed");
+    if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS)
+      throw new Error("Trustline transaction failed");
     return response.hash;
   }
 }

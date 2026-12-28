@@ -5,7 +5,12 @@ import fastifyJwt from "@fastify/jwt";
 import fastifyRateLimit from "@fastify/rate-limit";
 import fastifySwagger from "@fastify/swagger";
 import fastifySwaggerUi from "@fastify/swagger-ui";
-import { assertUtcMidnight, type LoanMetadataInput, type PublicConfig, weekStart } from "@solar/shared";
+import {
+  assertUtcMidnight,
+  type LoanMetadataInput,
+  type PublicConfig,
+  weekStart,
+} from "@solar/shared";
 import { Keypair } from "@stellar/stellar-sdk";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 
@@ -38,7 +43,9 @@ export interface AppOptions {
 
 function assertValidLoanId(id: string): string {
   if (!/^\d+$/.test(id)) {
-    const error = new Error("Loan ID must be a non-negative integer") as Error & { statusCode: number };
+    const error = new Error("Loan ID must be a non-negative integer") as Error & {
+      statusCode: number;
+    };
     error.statusCode = 400;
     throw error;
   }
@@ -48,7 +55,9 @@ function assertValidLoanId(id: string): string {
 function assertValidPhotoUrl(photoUrl: string): void {
   if (!photoUrl) return;
   if (/[\s"'()\\<>]/.test(photoUrl)) {
-    const error = new Error("photo_url contains disallowed characters") as Error & { statusCode: number };
+    const error = new Error("photo_url contains disallowed characters") as Error & {
+      statusCode: number;
+    };
     error.statusCode = 400;
     throw error;
   }
@@ -56,7 +65,9 @@ function assertValidPhotoUrl(photoUrl: string): void {
   try {
     parsed = new URL(photoUrl);
   } catch {
-    const error = new Error("photo_url must be a valid http(s) URL") as Error & { statusCode: number };
+    const error = new Error("photo_url must be a valid http(s) URL") as Error & {
+      statusCode: number;
+    };
     error.statusCode = 400;
     throw error;
   }
@@ -86,18 +97,34 @@ function requiredMetadata(body: Partial<LoanMetadataInput>): LoanMetadataInput {
     }
   }
   assertValidPhotoUrl(body.photo_url!);
-  if (body.data_source !== undefined && body.data_source !== "vrm" && body.data_source !== "simulation") {
-    const error = new Error("data_source must be vrm or simulation") as Error & { statusCode: number };
+  if (
+    body.data_source !== undefined &&
+    body.data_source !== "vrm" &&
+    body.data_source !== "simulation"
+  ) {
+    const error = new Error("data_source must be vrm or simulation") as Error & {
+      statusCode: number;
+    };
     error.statusCode = 400;
     throw error;
   }
-  if (body.latitude !== undefined && (!Number.isFinite(body.latitude) || body.latitude < -90 || body.latitude > 90)) {
-    const error = new Error("latitude must be between -90 and 90") as Error & { statusCode: number };
+  if (
+    body.latitude !== undefined &&
+    (!Number.isFinite(body.latitude) || body.latitude < -90 || body.latitude > 90)
+  ) {
+    const error = new Error("latitude must be between -90 and 90") as Error & {
+      statusCode: number;
+    };
     error.statusCode = 400;
     throw error;
   }
-  if (body.longitude !== undefined && (!Number.isFinite(body.longitude) || body.longitude < -180 || body.longitude > 180)) {
-    const error = new Error("longitude must be between -180 and 180") as Error & { statusCode: number };
+  if (
+    body.longitude !== undefined &&
+    (!Number.isFinite(body.longitude) || body.longitude < -180 || body.longitude > 180)
+  ) {
+    const error = new Error("longitude must be between -180 and 180") as Error & {
+      statusCode: number;
+    };
     error.statusCode = 400;
     throw error;
   }
@@ -149,8 +176,11 @@ export async function buildApp(options: AppOptions) {
   app.get("/health", async () => {
     const [database, rpcHealth, vrmHealth] = await Promise.all([
       db.healthy(),
-      chain.rpc.getHealth().then(() => "healthy").catch(() => "unavailable"),
-      vrm.healthy().then((healthy) => healthy ? "healthy" : "unavailable"),
+      chain.rpc
+        .getHealth()
+        .then(() => "healthy")
+        .catch(() => "unavailable"),
+      vrm.healthy().then((healthy) => (healthy ? "healthy" : "unavailable")),
     ]);
     return {
       service: "solar-kiosk-api",
@@ -168,8 +198,12 @@ export async function buildApp(options: AppOptions) {
     const loan = await getLoan(db, id);
     return loan ?? reply.code(404).send({ error: "Loan not found" });
   });
-  app.get<{ Params: { id: string } }>("/loans/:id/reports", async (request) => loanReports(db, assertValidLoanId(request.params.id)));
-  app.get<{ Params: { id: string } }>("/loans/:id/weeks", async (request) => loanWeeks(db, assertValidLoanId(request.params.id)));
+  app.get<{ Params: { id: string } }>("/loans/:id/reports", async (request) =>
+    loanReports(db, assertValidLoanId(request.params.id)),
+  );
+  app.get<{ Params: { id: string } }>("/loans/:id/weeks", async (request) =>
+    loanWeeks(db, assertValidLoanId(request.params.id)),
+  );
   app.get<{ Params: { id: string }; Querystring: { from: string; to: string } }>(
     "/loans/:id/energy",
     { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },
@@ -179,8 +213,15 @@ export async function buildApp(options: AppOptions) {
       if (!loan) return reply.code(404).send({ error: "Loan not found" });
       const from = Number(request.query.from);
       const to = Number(request.query.to);
-      if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from >= to || to - from > 31_622_400) {
-        return reply.code(400).send({ error: "A valid from/to range of at most one year is required" });
+      if (
+        !Number.isSafeInteger(from) ||
+        !Number.isSafeInteger(to) ||
+        from >= to ||
+        to - from > 31_622_400
+      ) {
+        return reply
+          .code(400)
+          .send({ error: "A valid from/to range of at most one year is required" });
       }
       return vrm.energy(loan.vrm_site_id, from, to);
     },
@@ -189,70 +230,88 @@ export async function buildApp(options: AppOptions) {
     const positions = await lenderPositions(db, request.params.address);
     return mapConcurrent(positions, 5, async (position) => ({
       ...position,
-      claimable: String(await chain.query<bigint>("claimable", {
-        lender: request.params.address,
-        id: BigInt(position.id),
-      })),
+      claimable: String(
+        await chain.query<bigint>("claimable", {
+          lender: request.params.address,
+          id: BigInt(position.id),
+        }),
+      ),
     }));
   });
-  app.get<{ Params: { address: string } }>("/operators/:address/loans", async (request) => (
-    operatorLoans(db, request.params.address)
-  ));
+  app.get<{ Params: { address: string } }>("/operators/:address/loans", async (request) =>
+    operatorLoans(db, request.params.address),
+  );
 
-  app.post<{ Body: { wallet: string } }>("/auth/challenge", authRateLimit, async (request, reply) => {
-    const origin = request.headers.origin ?? options.allowedOrigin;
-    if (options.allowedOrigin !== "*" && origin !== options.allowedOrigin) {
-      return reply.code(403).send({ error: "Origin is not allowed" });
-    }
-    try {
-      Keypair.fromPublicKey(request.body.wallet);
-    } catch {
-      return reply.code(400).send({ error: "A valid Stellar wallet is required" });
-    }
-    const id = randomUUID();
-    const now = Math.floor(Date.now() / 1000);
-    const expiresAt = now + 300;
-    const message = [
-      "Solar kiosk admin sign-in",
-      `Origin: ${origin}`,
-      `Wallet: ${request.body.wallet}`,
-      `Nonce: ${id}`,
-      `Issued at: ${new Date(now * 1000).toISOString()}`,
-      `Expires at: ${new Date(expiresAt * 1000).toISOString()}`,
-    ].join("\n");
-    await db.query("DELETE FROM challenges WHERE expires_at < $1", [now - 3600]);
-    await db.query(
-      "INSERT INTO challenges (id, wallet, origin, message, expires_at) VALUES ($1,$2,$3,$4,$5)",
-      [id, request.body.wallet, origin, message, expiresAt],
-    );
-    return { id, message, expires_at: expiresAt };
-  });
+  app.post<{ Body: { wallet: string } }>(
+    "/auth/challenge",
+    authRateLimit,
+    async (request, reply) => {
+      const origin = request.headers.origin ?? options.allowedOrigin;
+      if (options.allowedOrigin !== "*" && origin !== options.allowedOrigin) {
+        return reply.code(403).send({ error: "Origin is not allowed" });
+      }
+      try {
+        Keypair.fromPublicKey(request.body.wallet);
+      } catch {
+        return reply.code(400).send({ error: "A valid Stellar wallet is required" });
+      }
+      const id = randomUUID();
+      const now = Math.floor(Date.now() / 1000);
+      const expiresAt = now + 300;
+      const message = [
+        "Solar kiosk admin sign-in",
+        `Origin: ${origin}`,
+        `Wallet: ${request.body.wallet}`,
+        `Nonce: ${id}`,
+        `Issued at: ${new Date(now * 1000).toISOString()}`,
+        `Expires at: ${new Date(expiresAt * 1000).toISOString()}`,
+      ].join("\n");
+      await db.query("DELETE FROM challenges WHERE expires_at < $1", [now - 3600]);
+      await db.query(
+        "INSERT INTO challenges (id, wallet, origin, message, expires_at) VALUES ($1,$2,$3,$4,$5)",
+        [id, request.body.wallet, origin, message, expiresAt],
+      );
+      return { id, message, expires_at: expiresAt };
+    },
+  );
 
-  app.post<{ Body: { id: string; wallet: string; signature: string } }>("/auth/login", authRateLimit, async (request, reply) => {
-    const result = await db.query("SELECT * FROM challenges WHERE id = $1 AND wallet = $2", [request.body.id, request.body.wallet]);
-    const challenge = result.rows[0];
-    if (!challenge || challenge.consumed_at || Number(challenge.expires_at) < Math.floor(Date.now() / 1000)) {
-      return reply.code(401).send({ error: "Challenge is invalid, used, or expired" });
-    }
-    const origin = request.headers.origin ?? options.allowedOrigin;
-    if (challenge.origin !== origin) return reply.code(403).send({ error: "Origin does not match the challenge" });
-    const signature = Uint8Array.from(Buffer.from(request.body.signature, "base64"));
-    const valid = Keypair.fromPublicKey(request.body.wallet).verifyMessage(
-      challenge.message,
-      signature,
-    );
-    if (!valid) return reply.code(401).send({ error: "Invalid SEP-53 signature" });
-    const consumed = await db.query(
-      "UPDATE challenges SET consumed_at = $2 WHERE id = $1 AND consumed_at IS NULL RETURNING id",
-      [request.body.id, Math.floor(Date.now() / 1000)],
-    );
-    if (!consumed.rowCount) return reply.code(401).send({ error: "Challenge was already used" });
-    const admins = await chain.query<unknown[]>("admins");
-    if (!admins.map(String).includes(request.body.wallet)) {
-      return reply.code(403).send({ error: "Wallet is not a contract admin" });
-    }
-    return { token: app.jwt.sign({ sub: request.body.wallet }, { expiresIn: "1h" }) };
-  });
+  app.post<{ Body: { id: string; wallet: string; signature: string } }>(
+    "/auth/login",
+    authRateLimit,
+    async (request, reply) => {
+      const result = await db.query("SELECT * FROM challenges WHERE id = $1 AND wallet = $2", [
+        request.body.id,
+        request.body.wallet,
+      ]);
+      const challenge = result.rows[0];
+      if (
+        !challenge ||
+        challenge.consumed_at ||
+        Number(challenge.expires_at) < Math.floor(Date.now() / 1000)
+      ) {
+        return reply.code(401).send({ error: "Challenge is invalid, used, or expired" });
+      }
+      const origin = request.headers.origin ?? options.allowedOrigin;
+      if (challenge.origin !== origin)
+        return reply.code(403).send({ error: "Origin does not match the challenge" });
+      const signature = Uint8Array.from(Buffer.from(request.body.signature, "base64"));
+      const valid = Keypair.fromPublicKey(request.body.wallet).verifyMessage(
+        challenge.message,
+        signature,
+      );
+      if (!valid) return reply.code(401).send({ error: "Invalid SEP-53 signature" });
+      const consumed = await db.query(
+        "UPDATE challenges SET consumed_at = $2 WHERE id = $1 AND consumed_at IS NULL RETURNING id",
+        [request.body.id, Math.floor(Date.now() / 1000)],
+      );
+      if (!consumed.rowCount) return reply.code(401).send({ error: "Challenge was already used" });
+      const admins = await chain.query<unknown[]>("admins");
+      if (!admins.map(String).includes(request.body.wallet)) {
+        return reply.code(403).send({ error: "Wallet is not a contract admin" });
+      }
+      return { token: app.jwt.sign({ sub: request.body.wallet }, { expiresIn: "1h" }) };
+    },
+  );
 
   app.post<{ Params: { id: string }; Body: Partial<LoanMetadataInput> }>(
     "/admin/loans/:id/metadata",
@@ -305,18 +364,26 @@ export async function buildApp(options: AppOptions) {
       try {
         assertUtcMidnight(day);
       } catch (error) {
-        return reply.code(400).send({ error: error instanceof Error ? error.message : "Invalid UTC day timestamp" });
+        return reply
+          .code(400)
+          .send({ error: error instanceof Error ? error.message : "Invalid UTC day timestamp" });
       }
       const loan = await chain.loan(id);
       if (loan.manager !== adminWallets.get(request)) {
         return reply.code(403).send({ error: "Wallet is not this loan's manager" });
       }
       if (loan.phase !== "Active") return reply.code(409).send({ error: "Loan is not active" });
-      if (day < loan.first_day) return reply.code(400).send({ error: "Report day is before loan activation" });
-      if (weekStart(day) < loan.next_week) return reply.code(409).send({ error: "Week has already been invoiced" });
+      if (day < loan.first_day)
+        return reply.code(400).send({ error: "Report day is before loan activation" });
+      if (weekStart(day) < loan.next_week)
+        return reply.code(409).send({ error: "Week has already been invoiced" });
       const metadata = await getLoan(db, id);
       if (!metadata?.vrm_site_id) return reply.code(409).send({ error: "Loan has no VRM site" });
-      const report = await vrm.dailyReport(metadata.vrm_site_id, day, await chain.latestLedgerTime());
+      const report = await vrm.dailyReport(
+        metadata.vrm_site_id,
+        day,
+        await chain.latestLedgerTime(),
+      );
       if (report.kind !== "report") {
         return reply.code(409).send({ error: `VRM day is ${report.kind}; no report was queued` });
       }
@@ -329,7 +396,8 @@ export async function buildApp(options: AppOptions) {
     app.log.error(error);
     const value = error as { message?: string; statusCode?: number };
     const statusCode = value.statusCode ?? 500;
-    const message = statusCode >= 500 ? "Internal server error" : (value.message ?? "Request failed");
+    const message =
+      statusCode >= 500 ? "Internal server error" : (value.message ?? "Request failed");
     void reply.code(statusCode).send({ error: message });
   });
 

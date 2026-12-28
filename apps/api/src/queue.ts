@@ -7,7 +7,9 @@ const REPORTER_QUEUE_LOCK_KEY = 8842101;
 const MAX_QUEUE_ATTEMPTS = 10;
 
 function isPermanentSimulationError(message: string): boolean {
-  return /Error\(Contract,\s*#\d+\)|MisalignedTimestamp|WeekAlreadyInvoiced|InvalidPhase|InvalidInput|ReportExists/i.test(message);
+  return /Error\(Contract,\s*#\d+\)|MisalignedTimestamp|WeekAlreadyInvoiced|InvalidPhase|InvalidInput|ReportExists/i.test(
+    message,
+  );
 }
 
 export function queueMethod(kind: QueueItem["kind"]): string {
@@ -51,16 +53,24 @@ export class ReporterQueue {
   async enqueue(
     kind: QueueItem["kind"],
     loanId: string,
-    options: { day?: number; week?: number; readings?: number[]; lenders?: string[]; weeks?: number[]; days?: number[] } = {},
+    options: {
+      day?: number;
+      week?: number;
+      readings?: number[];
+      lenders?: string[];
+      weeks?: number[];
+      days?: number[];
+    } = {},
   ): Promise<void> {
-    const payload = options.readings || options.lenders || options.weeks || options.days
-      ? JSON.stringify({
-          readings: options.readings,
-          lenders: options.lenders,
-          weeks: options.weeks,
-          days: options.days,
-        })
-      : null;
+    const payload =
+      options.readings || options.lenders || options.weeks || options.days
+        ? JSON.stringify({
+            readings: options.readings,
+            lenders: options.lenders,
+            weeks: options.weeks,
+            days: options.days,
+          })
+        : null;
     await this.db.query(
       `INSERT INTO reporter_queue (kind, loan_id, day, week, payload)
        VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`,
@@ -68,11 +78,20 @@ export class ReporterQueue {
     );
   }
 
-  private async record(item: QueueItem, outcome: string, detail: string | null, changes = ""): Promise<void> {
+  private async record(
+    item: QueueItem,
+    outcome: string,
+    detail: string | null,
+    changes = "",
+  ): Promise<void> {
     await this.db.transaction(async (client) => {
       await client.query(
         `UPDATE reporter_queue SET status = $2, last_error = $3, updated_at = now() ${changes} WHERE id = $1`,
-        [item.id, outcome === "succeeded" ? "succeeded" : outcome === "failed" ? "failed" : item.status, detail],
+        [
+          item.id,
+          outcome === "succeeded" ? "succeeded" : outcome === "failed" ? "failed" : item.status,
+          detail,
+        ],
       );
       await client.query(
         "INSERT INTO reporter_attempts (queue_id, outcome, detail) VALUES ($1,$2,$3)",
@@ -96,7 +115,8 @@ export class ReporterQueue {
 
   private args(item: QueueItem): xdr.ScVal[] {
     if (item.kind === "report") {
-      if (item.day === null || !item.payload?.readings) throw new Error("Report queue item has no readings");
+      if (item.day === null || !item.payload?.readings)
+        throw new Error("Report queue item has no readings");
       return [u64(item.loan_id), u64(item.day), readingsScVal(item.payload.readings)];
     }
     if (item.kind === "close_week") {
@@ -114,12 +134,16 @@ export class ReporterQueue {
   async processNext(): Promise<"processed" | "retry-later" | "empty"> {
     const lockClient = await this.db.pool.connect();
     try {
-      const lockResult = await lockClient.query("SELECT pg_try_advisory_lock($1) AS locked", [REPORTER_QUEUE_LOCK_KEY]);
+      const lockResult = await lockClient.query("SELECT pg_try_advisory_lock($1) AS locked", [
+        REPORTER_QUEUE_LOCK_KEY,
+      ]);
       if (!lockResult.rows[0]?.locked) return "retry-later";
       try {
         return await this.processNextLocked();
       } finally {
-        await lockClient.query("SELECT pg_advisory_unlock($1)", [REPORTER_QUEUE_LOCK_KEY]).catch(() => undefined);
+        await lockClient
+          .query("SELECT pg_advisory_unlock($1)", [REPORTER_QUEUE_LOCK_KEY])
+          .catch(() => undefined);
       }
     } finally {
       lockClient.release();
@@ -142,10 +166,18 @@ export class ReporterQueue {
         const balance = BigInt(await this.chain.nativeBalance(this.reporter.publicKey()));
         if (balance < this.minimumStroops) {
           item.status = "pending";
-          await this.record(item, "retry-later", `Reporter XLM balance ${balance} stroops is below ${this.minimumStroops}`);
+          await this.record(
+            item,
+            "retry-later",
+            `Reporter XLM balance ${balance} stroops is below ${this.minimumStroops}`,
+          );
           return "retry-later";
         }
-        const signed = await this.chain.signedInvocation(this.reporter, queueMethod(item.kind), this.args(item));
+        const signed = await this.chain.signedInvocation(
+          this.reporter,
+          queueMethod(item.kind),
+          this.args(item),
+        );
         await this.db.query(
           `UPDATE reporter_queue SET signed_xdr = $2, tx_hash = $3, time_bounds = $4,
             status = 'sent', attempts = attempts + 1, last_error = NULL, updated_at = now() WHERE id = $1`,
@@ -155,7 +187,9 @@ export class ReporterQueue {
           "INSERT INTO reporter_attempts (queue_id, outcome, detail) VALUES ($1, 'built', $2)",
           [item.id, signed.hash],
         );
-        const refreshed = await this.db.query("SELECT * FROM reporter_queue WHERE id = $1", [item.id]);
+        const refreshed = await this.db.query("SELECT * FROM reporter_queue WHERE id = $1", [
+          item.id,
+        ]);
         item = mapQueueItem(refreshed.rows[0]!);
       }
 
@@ -178,11 +212,18 @@ export class ReporterQueue {
         return "retry-later";
       }
 
-      const transaction = TransactionBuilder.fromXDR(item.signed_xdr!, this.chain.config.networkPassphrase) as Transaction;
+      const transaction = TransactionBuilder.fromXDR(
+        item.signed_xdr!,
+        this.chain.config.networkPassphrase,
+      ) as Transaction;
       const sent = await this.chain.rpc.sendTransaction(transaction);
       if (sent.status === "ERROR") {
         item.status = "sent";
-        await this.record(item, "retry-later", sent.errorResult?.toXDR("base64") ?? "RPC rejected the transaction");
+        await this.record(
+          item,
+          "retry-later",
+          sent.errorResult?.toXDR("base64") ?? "RPC rejected the transaction",
+        );
         return "retry-later";
       }
       if (sent.status === "TRY_AGAIN_LATER") {
@@ -205,7 +246,10 @@ export class ReporterQueue {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const nextAttempts = item.attempts + 1;
-      if ((!item.signed_xdr && isPermanentSimulationError(message)) || nextAttempts >= MAX_QUEUE_ATTEMPTS) {
+      if (
+        (!item.signed_xdr && isPermanentSimulationError(message)) ||
+        nextAttempts >= MAX_QUEUE_ATTEMPTS
+      ) {
         await this.record(item, "failed", message, ", attempts = attempts + 1");
         return "processed";
       }

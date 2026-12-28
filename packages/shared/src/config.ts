@@ -49,11 +49,7 @@ export interface ConfigOverrides {
   tokenSac?: string;
 }
 
-export function deriveSac(
-  code: string,
-  issuer: string,
-  networkPassphrase: string,
-): string {
+export function deriveSac(code: string, issuer: string, networkPassphrase: string): string {
   return new Asset(code, issuer).contractId(networkPassphrase);
 }
 
@@ -62,8 +58,7 @@ export function resolveNetworkConfig(
   overrides: ConfigOverrides = {},
 ): PublicConfig {
   const defaults = DEFAULTS[network];
-  const networkPassphrase =
-    overrides.networkPassphrase ?? defaults.networkPassphrase;
+  const networkPassphrase = overrides.networkPassphrase ?? defaults.networkPassphrase;
   if (networkPassphrase !== defaults.networkPassphrase) {
     throw new Error(`${network} requires its configured Stellar network passphrase`);
   }
@@ -97,22 +92,20 @@ export function resolveNetworkConfig(
 }
 
 export function assertDeployedTokenMatches(config: PublicConfig, deployedSac: string): void {
-  const derivedSac = deriveSac(
-    config.token.code,
-    config.token.issuer,
-    config.networkPassphrase,
-  );
+  const derivedSac = deriveSac(config.token.code, config.token.issuer, config.networkPassphrase);
   if (config.token.sac !== derivedSac) {
-    throw new Error(`Configured token SAC ${config.token.sac} does not match derived SAC ${derivedSac}`);
+    throw new Error(
+      `Configured token SAC ${config.token.sac} does not match derived SAC ${derivedSac}`,
+    );
   }
   if (deployedSac !== derivedSac) {
-    throw new Error(`Deployed contract token ${deployedSac} does not match derived SAC ${derivedSac}`);
+    throw new Error(
+      `Deployed contract token ${deployedSac} does not match derived SAC ${derivedSac}`,
+    );
   }
 }
 
-export function configFromEnv(
-  env: Record<string, string | undefined>,
-): PublicConfig {
+export function configFromEnv(env: Record<string, string | undefined>): PublicConfig {
   const rawNetwork = env.STELLAR_NETWORK ?? "testnet";
   if (rawNetwork !== "testnet" && rawNetwork !== "mainnet") {
     throw new Error("STELLAR_NETWORK must be testnet or mainnet");

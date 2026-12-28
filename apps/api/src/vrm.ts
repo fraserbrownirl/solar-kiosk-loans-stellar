@@ -102,7 +102,9 @@ export class VrmClient {
     try {
       const encoded = body.token.split(".")[1];
       if (encoded) {
-        const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as { exp?: number };
+        const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as {
+          exp?: number;
+        };
         if (payload.exp) expiresAt = payload.exp * 1000;
       }
     } catch {
@@ -126,7 +128,9 @@ export class VrmClient {
       start: String(start),
       end: String(end),
     });
-    const response = await this.request(`/installations/${encodeURIComponent(siteId)}/stats?${query}`);
+    const response = await this.request(
+      `/installations/${encodeURIComponent(siteId)}/stats?${query}`,
+    );
     if (response.status === 204) return null;
     if (!response.ok) throw new Error(`VRM hourly stats failed with HTTP ${response.status}`);
     return (await response.json()) as VrmStatsResponse;
@@ -140,12 +144,18 @@ export class VrmClient {
   }
 
   async overallStats(siteId: string): Promise<Record<string, unknown>> {
-    const response = await this.request(`/installations/${encodeURIComponent(siteId)}/overallstats`);
+    const response = await this.request(
+      `/installations/${encodeURIComponent(siteId)}/overallstats`,
+    );
     if (!response.ok) throw new Error(`VRM site check failed with HTTP ${response.status}`);
     return (await response.json()) as Record<string, unknown>;
   }
 
-  async energy(siteId: string, from: number, to: number): Promise<Array<{ timestamp: number; wh: string }>> {
+  async energy(
+    siteId: string,
+    from: number,
+    to: number,
+  ): Promise<Array<{ timestamp: number; wh: string }>> {
     const now = this.now();
     const key = `${siteId}:${from}:${to}`;
     const cached = this.energyCache.get(key);

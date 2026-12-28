@@ -12,7 +12,10 @@ afterEach(() => {
 it("starts with eight kiosks and adds a kiosk only after its fast funding round finishes", () => {
   vi.useFakeTimers();
   render(<SolarHero />);
-  const advance = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+  const advance = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
   const map = screen.getByRole("img");
   expect(map).toHaveAccessibleName(/8 kiosks serving 950 lights.*Dorze, Ethiopia, 35% funded/);
   advance(1000);
@@ -30,8 +33,12 @@ it("starts with eight kiosks and adds a kiosk only after its fast funding round 
 it("completes the accelerated sequence in under seventeen seconds", () => {
   vi.useFakeTimers();
   render(<SolarHero />);
-  act(() => { vi.advanceTimersByTime(16800); });
-  expect(screen.getByRole("img")).toHaveAccessibleName(/16 kiosks serving 1900 lights.*Masisi, DR Congo, 100% funded/);
+  act(() => {
+    vi.advanceTimersByTime(16800);
+  });
+  expect(screen.getByRole("img")).toHaveAccessibleName(
+    /16 kiosks serving 1900 lights.*Masisi, DR Congo, 100% funded/,
+  );
   expect(screen.getByRole("button", { name: "Replay simulation" })).toBeInTheDocument();
 });
 
@@ -54,8 +61,9 @@ it("makes every settlement clickable at deep satellite zoom and explains the int
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noreferrer");
   }
-  expect(screen.getByRole("link", { name: "Open Kogelo, Kenya in Google Maps satellite view" }))
-    .toHaveAttribute("href", "https://www.google.com/maps/@-0.14653,34.12924,20z/data=!3m1!1e3");
+  expect(
+    screen.getByRole("link", { name: "Open Kogelo, Kenya in Google Maps satellite view" }),
+  ).toHaveAttribute("href", "https://www.google.com/maps/@-0.14653,34.12924,20z/data=!3m1!1e3");
 });
 
 it("clips kiosk light clusters to the African land mask", () => {

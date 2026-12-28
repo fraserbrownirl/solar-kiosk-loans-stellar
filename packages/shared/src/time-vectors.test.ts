@@ -23,13 +23,19 @@ describe("shared Rust and TypeScript time vectors", () => {
     expect(MONDAY_EPOCH).toBe(vectors.constants.mondayEpoch);
   });
 
-  it.each(vectors.weekStarts)("finds the Monday containing $timestamp", ({ timestamp, expected }) => {
-    expect(weekStart(timestamp)).toBe(expected);
-  });
+  it.each(vectors.weekStarts)(
+    "finds the Monday containing $timestamp",
+    ({ timestamp, expected }) => {
+      expect(weekStart(timestamp)).toBe(expected);
+    },
+  );
 
-  it.each(vectors.dayStarts)("finds the UTC day containing $timestamp", ({ timestamp, expected }) => {
-    expect(utcDayStart(timestamp)).toBe(expected);
-  });
+  it.each(vectors.dayStarts)(
+    "finds the UTC day containing $timestamp",
+    ({ timestamp, expected }) => {
+      expect(utcDayStart(timestamp)).toBe(expected);
+    },
+  );
 
   it.each(vectors.weekReadyAt)("adds the grace period to $week", ({ week, expected }) => {
     expect(weekReadyAt(week)).toBe(expected);

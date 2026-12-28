@@ -43,7 +43,8 @@ const index = async () => {
 let queue: ReporterQueue | undefined;
 let jobs: Jobs | undefined;
 if (process.env.JOBS_ENABLED === "true") {
-  if (!process.env.REPORTER_SECRET_KEY) throw new Error("REPORTER_SECRET_KEY is required when jobs are enabled");
+  if (!process.env.REPORTER_SECRET_KEY)
+    throw new Error("REPORTER_SECRET_KEY is required when jobs are enabled");
   queue = new ReporterQueue(
     db,
     chain,
@@ -57,8 +58,13 @@ if (process.env.JOBS_ENABLED === "true") {
 }
 const jwtSecret = process.env.JWT_SECRET;
 const strictSecret = process.env.NODE_ENV === "production" || config.network === "mainnet";
-if (!jwtSecret || (strictSecret && (jwtSecret.length < 32 || jwtSecret === DEFAULT_PLACEHOLDER_JWT_SECRET))) {
-  throw new Error("JWT_SECRET is required and must be a non-default secret of at least 32 characters in production/mainnet");
+if (
+  !jwtSecret ||
+  (strictSecret && (jwtSecret.length < 32 || jwtSecret === DEFAULT_PLACEHOLDER_JWT_SECRET))
+) {
+  throw new Error(
+    "JWT_SECRET is required and must be a non-default secret of at least 32 characters in production/mainnet",
+  );
 }
 const app = await buildApp({
   config,
@@ -89,9 +95,11 @@ if (jobs) {
   };
   await hourly();
   intervals.push(setInterval(hourly, 3_600_000));
-  intervals.push(setInterval(() => {
-    void jobs.runStorageKeeper().catch((error) => app.log.error(error));
-  }, 86_400_000));
+  intervals.push(
+    setInterval(() => {
+      void jobs.runStorageKeeper().catch((error) => app.log.error(error));
+    }, 86_400_000),
+  );
 }
 for (const interval of intervals) interval.unref();
 await app.listen({ host: process.env.HOST ?? "0.0.0.0", port: Number(process.env.PORT ?? 3001) });

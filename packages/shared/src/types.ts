@@ -1,11 +1,4 @@
-export const PHASES = [
-  "Funding",
-  "Funded",
-  "Disbursed",
-  "Active",
-  "Repaid",
-  "Refunding",
-] as const;
+export const PHASES = ["Funding", "Funded", "Disbursed", "Active", "Repaid", "Refunding"] as const;
 
 export type Phase = (typeof PHASES)[number];
 export type NetworkName = "testnet" | "mainnet";

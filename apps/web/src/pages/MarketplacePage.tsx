@@ -28,7 +28,11 @@ export function MarketplacePage() {
   const active = values.filter((loan) => loan.phase === "Active").length;
   return (
     <>
-      <SolarHero code={config.token.code} onShowHow={() => setShowHow((current) => !current)} showHow={showHow} />
+      <SolarHero
+        code={config.token.code}
+        onShowHow={() => setShowHow((current) => !current)}
+        showHow={showHow}
+      />
       {showHow && <EnergyRepayment code={config.token.code} />}
       <section className="kiosk-story" aria-label="Solar kiosk keynote">
         <span className="story-preview">
@@ -41,31 +45,72 @@ export function MarketplacePage() {
         <span className="story-copy">
           <span className="eyebrow">Tether · Plan ₿ Forum 2026</span>
           <strong>How a family takes solar power home</strong>
-          <span>Paolo Ardoino explains how a monthly battery-swap subscription can bring light and phone charging to homes beyond the grid.</span>
-          <small>Light Up Africa has no affiliation with Tether, Paolo Ardoino or the kiosk project he describes.</small>
+          <span>
+            Paolo Ardoino explains how a monthly battery-swap subscription can bring light and phone
+            charging to homes beyond the grid.
+          </span>
+          <small>
+            Light Up Africa has no affiliation with Tether, Paolo Ardoino or the kiosk project he
+            describes.
+          </small>
         </span>
         <div className="story-links">
-          <a className="story-watch" href="https://www.youtube.com/watch?v=kYogpV-XFdA&t=1033s" target="_blank" rel="noreferrer">
+          <a
+            className="story-watch"
+            href="https://www.youtube.com/watch?v=kYogpV-XFdA&t=1033s"
+            target="_blank"
+            rel="noreferrer"
+          >
             Watch on YouTube <span aria-hidden="true">↗</span>
           </a>
-          <a className="story-source" href="https://x.com/paoloardoino/status/2115151361029611596" target="_blank" rel="noreferrer">
+          <a
+            className="story-source"
+            href="https://x.com/paoloardoino/status/2115151361029611596"
+            target="_blank"
+            rel="noreferrer"
+          >
             Source · Paolo Ardoino on X <span aria-hidden="true">↗</span>
           </a>
         </div>
       </section>
       <div className="opportunities" id="opportunities">
         <h2>Loan opportunities</h2>
-        {loans && <span>{formatToken(totalPrincipal)} {config.token.code} principal · {values.length} loans · {active} active</span>}
+        {loans && (
+          <span>
+            {formatToken(totalPrincipal)} {config.token.code} principal · {values.length} loans ·{" "}
+            {active} active
+          </span>
+        )}
       </div>
       <div className="filter-row" aria-label="Filter loans">
-        {filters.map((item) => <button key={item.value} className={filter === item.value ? "active" : ""} onClick={() => setFilter(item.value)}>{item.label}</button>)}
+        {filters.map((item) => (
+          <button
+            key={item.value}
+            className={filter === item.value ? "active" : ""}
+            onClick={() => setFilter(item.value)}
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
       {error && <div className="form-error">{error}</div>}
-      {loading ? <div className="loading">Loading loans from Stellar…</div> : visible.length ? (
-        <div className="loan-grid">{visible.map((loan) => <LoanCard key={loan.id} loan={loan} tokenCode={config.token.code} />)}</div>
+      {loading ? (
+        <div className="loading">Loading loans from Stellar…</div>
+      ) : visible.length ? (
+        <div className="loan-grid">
+          {visible.map((loan) => (
+            <LoanCard key={loan.id} loan={loan} tokenCode={config.token.code} />
+          ))}
+        </div>
       ) : (
-        <EmptyState title={values.length ? "No loans in this phase" : "The marketplace is ready for its first loan"}>
-          {values.length ? "Choose another filter to see more kiosks." : "An admin can create and seed a loan from the admin workspace."}
+        <EmptyState
+          title={
+            values.length ? "No loans in this phase" : "The marketplace is ready for its first loan"
+          }
+        >
+          {values.length
+            ? "Choose another filter to see more kiosks."
+            : "An admin can create and seed a loan from the admin workspace."}
         </EmptyState>
       )}
     </>

@@ -2,7 +2,16 @@ import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
 import { KitEventType } from "@creit.tech/stellar-wallets-kit/types";
 import type { PublicConfig } from "@solar/shared";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { request } from "./api.js";
 import { SolarClient } from "./stellar.js";
@@ -28,7 +37,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [adminToken, setAdminToken] = useState("");
   const [error, setError] = useState("");
   const expiryTimer = useRef<number | null>(null);
-  const client = useMemo(() => config ? new SolarClient(config) : null, [config]);
+  const client = useMemo(() => (config ? new SolarClient(config) : null), [config]);
 
   const adminSignOut = useCallback(() => {
     setAdminToken("");
@@ -45,7 +54,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       StellarWalletsKit.init({ modules: defaultModules() });
       initialized = true;
     }
-    void request<PublicConfig>("/config").then(setConfig).catch((reason) => setError(reason.message));
+    void request<PublicConfig>("/config")
+      .then(setConfig)
+      .catch((reason) => setError(reason.message));
     return StellarWalletsKit.on(KitEventType.STATE_UPDATED, (event) => {
       const next = event.payload.address ?? "";
       setAddress((current) => {
@@ -76,10 +87,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       method: "POST",
       body: JSON.stringify({ wallet: address }),
     });
-    const { signedMessage, signerAddress } = await StellarWalletsKit.signMessage(challenge.message, {
-      networkPassphrase: config.networkPassphrase,
-      address,
-    });
+    const { signedMessage, signerAddress } = await StellarWalletsKit.signMessage(
+      challenge.message,
+      {
+        networkPassphrase: config.networkPassphrase,
+        address,
+      },
+    );
     if (signerAddress && signerAddress !== address) throw new Error("Wallet changed while signing");
     const { token } = await request<{ token: string }>("/auth/login", {
       method: "POST",
@@ -88,24 +102,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setAdminToken(token);
     if (expiryTimer.current) window.clearTimeout(expiryTimer.current);
     const segment = token.split(".")[1] ?? "";
-    const base64 = segment.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(segment.length / 4) * 4, "=");
+    const base64 = segment
+      .replace(/-/g, "+")
+      .replace(/_/g, "/")
+      .padEnd(Math.ceil(segment.length / 4) * 4, "=");
     const payload = JSON.parse(atob(base64)) as { exp?: number };
     if (payload.exp) {
-      expiryTimer.current = window.setTimeout(adminSignOut, Math.max(0, payload.exp * 1000 - Date.now()));
+      expiryTimer.current = window.setTimeout(
+        adminSignOut,
+        Math.max(0, payload.exp * 1000 - Date.now()),
+      );
     }
   }, [address, adminSignOut, config]);
 
-  const value = useMemo(() => ({
-    config,
-    client,
-    address,
-    error,
-    connect,
-    disconnect,
-    adminToken,
-    adminSignIn,
-    adminSignOut,
-  }), [config, client, address, error, connect, disconnect, adminToken, adminSignIn, adminSignOut]);
+  const value = useMemo(
+    () => ({
+      config,
+      client,
+      address,
+      error,
+      connect,
+      disconnect,
+      adminToken,
+      adminSignIn,
+      adminSignOut,
+    }),
+    [config, client, address, error, connect, disconnect, adminToken, adminSignIn, adminSignOut],
+  );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 
@@ -115,7 +138,10 @@ export function useApp(): AppContextValue {
   return value;
 }
 
-export async function signTransaction(xdr: string, options: { networkPassphrase: string; address: string }): Promise<string> {
+export async function signTransaction(
+  xdr: string,
+  options: { networkPassphrase: string; address: string },
+): Promise<string> {
   const { signedTxXdr } = await StellarWalletsKit.signTransaction(xdr, options);
   return signedTxXdr;
 }

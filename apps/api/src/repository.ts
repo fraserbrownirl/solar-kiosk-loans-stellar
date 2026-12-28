@@ -1,4 +1,11 @@
-import type { LoanMetadataInput, LoanView, Phase, PositionView, ReportView, WeekView } from "@solar/shared";
+import type {
+  LoanMetadataInput,
+  LoanView,
+  Phase,
+  PositionView,
+  ReportView,
+  WeekView,
+} from "@solar/shared";
 import type { PoolClient } from "pg";
 
 import type { Database } from "./db.js";
@@ -113,14 +120,16 @@ export async function lenderPositions(db: Database, lender: string) {
 
 export async function operatorLoans(db: Database, operator: string) {
   const result = await db.query(`${LOAN_SELECT} WHERE operator = $1 ORDER BY id`, [operator]);
-  return Promise.all(result.rows.map(async (row) => {
-    const loan = mapLoan(row);
-    const invoices = await db.query(
-      "SELECT * FROM weeks WHERE id = $1 AND paid < due ORDER BY week",
-      [loan.id],
-    );
-    return { ...loan, open_invoices: invoices.rows.map(mapWeek) };
-  }));
+  return Promise.all(
+    result.rows.map(async (row) => {
+      const loan = mapLoan(row);
+      const invoices = await db.query(
+        "SELECT * FROM weeks WHERE id = $1 AND paid < due ORDER BY week",
+        [loan.id],
+      );
+      return { ...loan, open_invoices: invoices.rows.map(mapWeek) };
+    }),
+  );
 }
 
 export async function saveMetadata(

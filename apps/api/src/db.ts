@@ -5,9 +5,7 @@ export function jsonSafe(value: unknown): unknown {
   if (typeof value === "bigint") return value.toString();
   if (Array.isArray(value)) return value.map(jsonSafe);
   if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, jsonSafe(item)]),
-    );
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, jsonSafe(item)]));
   }
   return value;
 }
@@ -25,10 +23,14 @@ export class Database {
       applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )`);
     const directory = new URL("../migrations/", import.meta.url);
-    const files = readdirSync(directory).filter((file) => file.endsWith(".sql")).sort();
+    const files = readdirSync(directory)
+      .filter((file) => file.endsWith(".sql"))
+      .sort();
     for (const file of files) {
       await this.transaction(async (client) => {
-        const applied = await client.query("SELECT 1 FROM schema_migrations WHERE name = $1", [file]);
+        const applied = await client.query("SELECT 1 FROM schema_migrations WHERE name = $1", [
+          file,
+        ]);
         if (applied.rowCount) return;
         await client.query(readFileSync(new URL(file, directory), "utf8"));
         await client.query("INSERT INTO schema_migrations (name) VALUES ($1)", [file]);

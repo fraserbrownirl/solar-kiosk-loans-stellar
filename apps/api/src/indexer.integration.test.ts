@@ -6,7 +6,9 @@ import { Database } from "./db.js";
 import { decodeContractEvent, Indexer } from "./indexer.js";
 
 const enabled = Boolean(process.env.TEST_DATABASE_URL);
-const db = new Database(process.env.TEST_DATABASE_URL ?? "postgres://solar:solar@localhost:5432/solar");
+const db = new Database(
+  process.env.TEST_DATABASE_URL ?? "postgres://solar:solar@localhost:5432/solar",
+);
 const contractId = "CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF";
 const address = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
 
@@ -50,19 +52,44 @@ const loan = {
 
 const events = [
   event("1", "LoanCreated", 1n, { loan }),
-  event("2", "Contributed", 1n, { lender: address, amount: 10000000n, raised: 10000000n, contributed: 10000000n }),
+  event("2", "Contributed", 1n, {
+    lender: address,
+    amount: 10000000n,
+    raised: 10000000n,
+    contributed: 10000000n,
+  }),
   event("3", "Funded", 1n, { raised: 10000000n }),
   event("4", "Activated", 1n, { first_day: 1767225600n, next_week: 1767139200n }),
-  event("5", "ReportSubmitted", 1n, { day: 1767225600n, report: { readings: Array(24).fill(100), wh_total: 2400n, submitted_at: 1767312000n } }),
-  event("6", "WeekInvoiced", 1n, { week: 1767139200n, invoice: { wh_total: 2400n, due: 2400000n, paid: 0n }, next_week: 1767744000n, total_invoiced: 2400000n }),
-  event("7", "Paid", 1n, { operator: address, amount: 1000000n, total_paid: 1000000n, settled: [{ week: 1767139200n, amount: 1000000n, paid: 1000000n }] }),
-  event("8", "Claimed", 1n, { lender: address, amount: 900000n, claimed: 900000n, total_claimed: 900000n }),
+  event("5", "ReportSubmitted", 1n, {
+    day: 1767225600n,
+    report: { readings: Array(24).fill(100), wh_total: 2400n, submitted_at: 1767312000n },
+  }),
+  event("6", "WeekInvoiced", 1n, {
+    week: 1767139200n,
+    invoice: { wh_total: 2400n, due: 2400000n, paid: 0n },
+    next_week: 1767744000n,
+    total_invoiced: 2400000n,
+  }),
+  event("7", "Paid", 1n, {
+    operator: address,
+    amount: 1000000n,
+    total_paid: 1000000n,
+    settled: [{ week: 1767139200n, amount: 1000000n, paid: 1000000n }],
+  }),
+  event("8", "Claimed", 1n, {
+    lender: address,
+    amount: 900000n,
+    claimed: 900000n,
+    total_claimed: 900000n,
+  }),
 ];
 
 describe.skipIf(!enabled)("PostgreSQL indexer", () => {
   beforeAll(async () => {
     await db.migrate();
-    await db.query("TRUNCATE raw_events, loans, positions, reports, weeks, payments, claims, refunds, challenges, reporter_attempts, reporter_queue, settings CASCADE");
+    await db.query(
+      "TRUNCATE raw_events, loans, positions, reports, weeks, payments, claims, refunds, challenges, reporter_attempts, reporter_queue, settings CASCADE",
+    );
     await db.query("UPDATE indexer_state SET cursor = NULL");
   });
 
@@ -82,21 +109,28 @@ describe.skipIf(!enabled)("PostgreSQL indexer", () => {
     const indexer = new Indexer(db, {} as never);
     expect(await indexer.processEvents(events, "cursor-1")).toBe(events.length);
     const snapshot = async () => {
-      const result = await db.query("SELECT * FROM loans JOIN positions ON positions.id = loans.id JOIN reports ON reports.id = loans.id JOIN weeks ON weeks.id = loans.id JOIN payments ON payments.id = loans.id JOIN claims ON claims.id = loans.id");
+      const result = await db.query(
+        "SELECT * FROM loans JOIN positions ON positions.id = loans.id JOIN reports ON reports.id = loans.id JOIN weeks ON weeks.id = loans.id JOIN payments ON payments.id = loans.id JOIN claims ON claims.id = loans.id",
+      );
       return result.rows;
     };
     const before = await snapshot();
     expect(await indexer.processEvents(events, "cursor-1")).toBe(0);
     expect(await snapshot()).toEqual(before);
     expect((await db.query("SELECT * FROM raw_events")).rowCount).toBe(events.length);
-    expect((await db.query("SELECT total_paid, total_claimed FROM loans")).rows[0]).toMatchObject({ total_paid: "1000000", total_claimed: "900000" });
+    expect((await db.query("SELECT total_paid, total_claimed FROM loans")).rows[0]).toMatchObject({
+      total_paid: "1000000",
+      total_claimed: "900000",
+    });
   });
 
   it("does not double-count missed absolute events after a state rebuild", async () => {
     await db.query("DELETE FROM raw_events WHERE id IN ('2', '6', '7', '8')");
     const indexer = new Indexer(db, {} as never);
     expect(await indexer.processEvents(events, "cursor-1")).toBe(4);
-    expect((await db.query("SELECT total_invoiced, total_paid, total_claimed FROM loans")).rows[0]).toMatchObject({
+    expect(
+      (await db.query("SELECT total_invoiced, total_paid, total_claimed FROM loans")).rows[0],
+    ).toMatchObject({
       total_invoiced: "2400000",
       total_paid: "1000000",
       total_claimed: "900000",
@@ -109,11 +143,14 @@ describe.skipIf(!enabled)("PostgreSQL indexer", () => {
   });
 
   it("backfills missed history without overwriting snapshot state", async () => {
-    const currentState = async () => (await db.query(
-      `SELECT loans.raised, loans.total_invoiced, loans.total_paid, loans.total_claimed,
+    const currentState = async () =>
+      (
+        await db.query(
+          `SELECT loans.raised, loans.total_invoiced, loans.total_paid, loans.total_claimed,
         positions.contributed, positions.claimed, weeks.paid
        FROM loans JOIN positions ON positions.id = loans.id JOIN weeks ON weeks.id = loans.id`,
-    )).rows[0];
+        )
+      ).rows[0];
     const before = await currentState();
     await db.query("DELETE FROM raw_events");
     const indexer = new Indexer(db, {} as never);
@@ -129,7 +166,14 @@ describe.skipIf(!enabled)("PostgreSQL indexer", () => {
       rpc: {
         getEvents: async (request: { cursor?: string }) => {
           calls.push(request.cursor ?? "start");
-          return { events: [], cursor: request.cursor ? "cursor-3" : "cursor-2", latestLedger: 100, oldestLedger: 1, latestLedgerCloseTime: "", oldestLedgerCloseTime: "" };
+          return {
+            events: [],
+            cursor: request.cursor ? "cursor-3" : "cursor-2",
+            latestLedger: 100,
+            oldestLedger: 1,
+            latestLedgerCloseTime: "",
+            oldestLedgerCloseTime: "",
+          };
         },
         getHealth: async () => ({ oldestLedger: 1 }),
       },
