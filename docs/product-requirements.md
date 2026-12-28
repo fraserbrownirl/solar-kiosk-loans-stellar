@@ -8,7 +8,7 @@ Each kiosk operator repays a fixed rate per kWh of solar energy their Victron ch
 
 The build has two main goals:
 
-1. **Win the Stellar hackathon.** Maximise the judging score with a complete, verifiable testnet product and submission.
+1. **Ship a complete, verifiable testnet product** for the Stellar hackathon.
 2. **Demonstrate the product to Tether.** Show a production-oriented mainnet deployment using real USDT0.
 
 - Energy production is read from the Victron VRM cloud API. No extra hardware is installed. Victron runs a public demo account.
@@ -314,20 +314,6 @@ The hackathon submission is done only when every required item below is complete
 - [x] **Verifiable Stellar deployment:** include the testnet contract ID and transaction hashes covering the end-to-end flow, with explorer links judges can open.
 - [x] **Clear run instructions:** a README section titled `How to run` contains clean-clone setup steps, prerequisites, every environment variable with no secrets, and one command that starts the demo after configuration. Include the commands for all automated tests and the live demo URL when available.
 - [x] **Demo video:** publish and link a demo video from the README. Show the product running on Stellar testnet, the complete loan lifecycle, the resulting on-chain evidence, and any important limitations.
-
-### Scoring checklist — 100 points
-
-- [x] **Working product — 30 points:** a judge can clone the repository, follow the README, configure safe test credentials, start the demo with one command, and reproduce the documented testnet flow. The contract, backend and frontend build successfully; automated tests pass; the UI and on-chain state agree; and the product does what the README and video say it does.
-- [x] **Innovation — 25 points:** the README and demo explain and visibly demonstrate the Stellar-specific product: real Victron solar production becomes hourly on-chain readings, daily reports and weekly invoices, which drive repayments and proportional lender distributions without extra metering hardware or transferable loan tokens.
-- [x] **Market fit — 25 points:** the README and demo identify the people who use each workflow and why they would use it: kiosk operators seeking equipment financing repaid from energy production, lenders funding measurable real-world activity, and suppliers receiving the disbursed principal. Explain the role of test USDC for the hackathon and USDT0 for the Tether mainnet demo.
-- [x] **Code quality — 20 points:** another developer can understand, run, test and extend the public source using the repository documentation. Demonstrate checked contract arithmetic and explicit errors, reliable backend transaction handling and idempotent indexing, tested VRM parsing, responsive frontend behaviour, OpenAPI documentation, safe configuration and the absence of committed secrets.
-
-### Judging rules that govern completion
-
-- What actually runs counts for more than what is claimed, and only work done during the hackathon is scored.
-- Anything judges cannot confirm counts as not done. Link evidence for each claimed feature and be upfront about what is finished.
-- Ties go to the higher Working product score.
-- Any attempt to game the judging disqualifies the project.
 
 ## Out of scope
 
