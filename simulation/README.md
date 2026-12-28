@@ -62,7 +62,7 @@ npm run simulation:backfill
 npm run simulation:verify
 ```
 
-The backfill writes timestamped 15-minute energy deltas in four-day chunks. It is idempotent and can be run again to fill missing days. To reproduce the verified 21-day histories used by the current demo, run `npm run simulation:backfill -- 21`.
+The backfill writes timestamped 15-minute energy deltas in four-day chunks. Run it once per site: running it again over the same days adds the energy a second time. To reproduce the verified 21-day histories used by the current demo, run `npm run simulation:backfill -- 21`.
 
 Run each complete lifecycle with its explicit simulation label:
 

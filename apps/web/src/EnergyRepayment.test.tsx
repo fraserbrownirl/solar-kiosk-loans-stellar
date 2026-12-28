@@ -33,7 +33,9 @@ it("moves from production to an unpaid invoice and then explicit claimable share
       "The operator pays 4.00. Each lender’s proportional share is available to claim.",
     ),
   ).toBeInTheDocument();
-  expect(scene.querySelectorAll(".lender-share text:last-child")).toHaveLength(3);
+  expect(screen.getAllByText("1.00 USDC")).toHaveLength(2);
+  expect(screen.getByText("2.00 USDC")).toBeInTheDocument();
+  expect(screen.getByText("Lender 3 · 50%")).toBeInTheDocument();
   act(() => {
     vi.advanceTimersByTime(4000);
   });

@@ -70,52 +70,17 @@ const vrm = new VrmClient({
 });
 const jobs = new Jobs(db, chain, vrm, queue, indexer);
 const principal = parseToken("5");
-const totalOwed = parseToken("6.25");
+const newLoanReturnBps = Number(process.env.E2E_RETURN_BPS ?? "1000");
+if (!Number.isInteger(newLoanReturnBps) || newLoanReturnBps < 0)
+  throw new Error("E2E_RETURN_BPS must be a whole number of basis points");
 const ratePerKwh = parseToken(process.env.E2E_RATE_PER_KWH ?? "0.2");
 const backfillDays = Number(process.env.E2E_BACKFILL_DAYS ?? "14");
 if (!Number.isInteger(backfillDays) || backfillDays < 1 || backfillDays > 60)
   throw new Error("E2E_BACKFILL_DAYS must be an integer between 1 and 60");
 const targets = [parseToken("1"), parseToken("2"), parseToken("2")];
-const expectedClaims = [parseToken("1.25"), parseToken("2.5"), parseToken("2.5")];
 let id = process.env.E2E_LOAN_ID ?? "";
 const reusingLoan = Boolean(id);
-const simulationProfiles: Record<
-  string,
-  { display_name: string; town: string; country: string; latitude: number; longitude: number }
-> = {
-  "1089342": {
-    display_name: "Nakuru — Synthetic Solar Kiosk",
-    town: "Nakuru",
-    country: "Kenya",
-    latitude: -0.3031,
-    longitude: 36.08,
-  },
-  "1089340": {
-    display_name: "Kogelo — Synthetic Solar Kiosk",
-    town: "Kogelo",
-    country: "Kenya",
-    latitude: -0.14653,
-    longitude: 34.12924,
-  },
-  "1089341": {
-    display_name: "Mto wa Mbu — Synthetic Solar Kiosk",
-    town: "Mto wa Mbu",
-    country: "Tanzania",
-    latitude: -3.3767101,
-    longitude: 35.8558004,
-  },
-};
-const simulationProfile = simulationProfiles[vrmSiteId];
-if (dataSource === "simulation" && !simulationProfile)
-  throw new Error(`No simulation metadata profile for VRM site ${vrmSiteId}`);
-const metadata = {
-  ...metadataFor(vrmSiteId, simulationProfile?.display_name ?? "Stellar end-to-end solar kiosk"),
-  ...simulationProfile,
-  ...(dataSource === "simulation"
-    ? { description: "Synthetic VRM installation used for demonstration; telemetry is simulated." }
-    : {}),
-  data_source: dataSource,
-};
+const metadata = metadataFor(vrmSiteId, dataSource);
 if (!id) {
   const created = await createSeededLoan(
     chain,
@@ -123,7 +88,7 @@ if (!id) {
     admin,
     {
       principal: principal.toString(),
-      return_bps: 2500,
+      return_bps: newLoanReturnBps,
       rate_per_kwh: ratePerKwh.toString(),
       funding_deadline: Math.floor(Date.now() / 1000) + 3600,
       supplier: supplier.publicKey(),
@@ -152,8 +117,16 @@ async function tokenBalance(key: Keypair): Promise<bigint> {
 
 let loan = await chain.loan(id);
 verify(loan.terms.principal === principal.toString(), "loan principal is not 5 tokens");
-verify(loan.terms.return_bps === 2500, "fixed return is not 25%");
-verify(loan.total_owed === totalOwed.toString(), "total owed is not 6.25 tokens");
+// A re-verified loan keeps the return it was created with.
+const returnBps = reusingLoan ? loan.terms.return_bps : newLoanReturnBps;
+const withReturn = (amount: bigint) => (amount * BigInt(10_000 + returnBps)) / 10_000n;
+const totalOwed = withReturn(principal);
+const expectedClaims = targets.map(withReturn);
+verify(loan.terms.return_bps === returnBps, "fixed return does not match E2E_RETURN_BPS");
+verify(
+  loan.total_owed === totalOwed.toString(),
+  "total owed is not principal plus the fixed return",
+);
 verify(
   loan.terms.rate_per_kwh === ratePerKwh.toString(),
   "energy rate does not match E2E_RATE_PER_KWH",
@@ -418,6 +391,8 @@ evidence.verification = {
   loanId: id,
   reportCount: reportRows.rows.length,
   weekCount: indexedWeeks.length,
+  principal: principal.toString(),
+  returnBps,
   contributions: targets.map(String),
   claims,
   totalPaid: loan.total_paid,

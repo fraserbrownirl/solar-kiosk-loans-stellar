@@ -13,6 +13,7 @@ import {
   shortAddress,
   TransactionLink,
 } from "../components.js";
+import { VictronProof } from "../VictronProof.js";
 import { signTransaction, useApp, walletSession } from "../context.js";
 import { useRefresh } from "../hooks.js";
 import { address, friendlyError, i128, u64 } from "../stellar.js";
@@ -112,7 +113,7 @@ export function LoanPage() {
           <Amount value={loan.terms.principal} code={code} />
         </div>
         <div className="detail-stat">
-          <small>Fixed return</small>
+          <small>Fixed return · total, not yearly</small>
           <strong>{(loan.terms.return_bps / 100).toFixed(2)}%</strong>
         </div>
         <div className="detail-stat">
@@ -178,6 +179,9 @@ export function LoanPage() {
             </p>
             <EnergyChart report={latestReport} />
           </section>
+          {latestReport && (
+            <VictronProof loan={loan} report={latestReport} explorerUrl={config.explorerUrl} />
+          )}
           <section className="panel">
             <div className="panel-heading">
               <h2>Weekly invoices</h2>

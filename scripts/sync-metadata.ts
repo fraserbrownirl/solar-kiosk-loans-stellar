@@ -7,9 +7,8 @@ const evidence = readEvidence(network());
 const db = new Database(process.env.DATABASE_URL ?? "postgres://solar:solar@localhost:5432/solar");
 await db.migrate();
 for (const [id, loan] of Object.entries(evidence.loans ?? {})) {
-  const displayName = id === "5" ? "Stellar end-to-end solar kiosk" : `Solar kiosk demo ${id}`;
   await db.transaction((client) =>
-    saveMetadata(client, id, metadataFor(loan.vrmSiteId, displayName)),
+    saveMetadata(client, id, metadataFor(loan.vrmSiteId, loan.dataSource ?? "vrm")),
   );
   console.log(`Synced metadata for loan #${id} on VRM site ${loan.vrmSiteId}`);
 }

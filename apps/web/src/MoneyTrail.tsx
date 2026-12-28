@@ -23,6 +23,15 @@ const dataSource =
   (evidence.verification as { dataSource?: "vrm" | "simulation" } | undefined)?.dataSource ??
   "vrm";
 
+const verification = evidence.verification as {
+  principal?: string;
+  returnBps?: number;
+  totalPaid: string;
+  claims: string[];
+};
+const principal = verification.principal ?? "50000000";
+const returnPercent = (verification.returnBps ?? 2500) / 100;
+
 const groups = {
   funding: transactions.filter((transaction) => /Create E2E|contributes/.test(transaction.step)),
   disbursement: transactions.filter((transaction) => /Disburse/.test(transaction.step)),
@@ -73,15 +82,15 @@ export function MoneyTrail() {
       <div className="money-summary" aria-label={`Loan ${loanId} summary`}>
         <div>
           <small>Principal</small>
-          <strong>{formatToken("50000000")} USDC</strong>
+          <strong>{formatToken(principal)} USDC</strong>
         </div>
         <div>
           <small>Fixed return</small>
-          <strong>25%</strong>
+          <strong>{returnPercent}%</strong>
         </div>
         <div>
           <small>Total paid</small>
-          <strong>{formatToken("62500000")} USDC</strong>
+          <strong>{formatToken(verification.totalPaid)} USDC</strong>
         </div>
         <div>
           <small>Outstanding</small>
@@ -90,12 +99,15 @@ export function MoneyTrail() {
       </div>
       <div className="money-claims" aria-label="Lender claims">
         <span>Lender claims</span>
-        <strong>{formatToken("12500000")}</strong>
-        <strong>{formatToken("25000000")}</strong>
-        <strong>{formatToken("25000000")} USDC</strong>
+        {verification.claims.map((claim, index) => (
+          <strong key={index}>
+            {formatToken(claim)}
+            {index === verification.claims.length - 1 ? " USDC" : ""}
+          </strong>
+        ))}
       </div>
       <MoneyGroup
-        title="Funding · three lenders fill the 5.00 USDC raise"
+        title={`Funding · three lenders fill the ${formatToken(principal)} USDC raise`}
         records={groups.funding}
       />
       <MoneyGroup title="Supplier disbursement" records={groups.disbursement} />
@@ -108,7 +120,10 @@ export function MoneyTrail() {
         <TransactionRows records={groups.reports} />
       </details>
       <MoneyGroup title="Week closes and invoices" records={groups.closes} />
-      <MoneyGroup title="Explicit operator payment · 6.25 USDC" records={groups.payment} />
+      <MoneyGroup
+        title={`Explicit operator payment · ${formatToken(verification.totalPaid)} USDC`}
+        records={groups.payment}
+      />
       <MoneyGroup title="Available shares claimed by all three lenders" records={groups.claims} />
       <p className="money-note">
         This {dataSource === "simulation" ? "synthetic" : "historical"} testnet loan is separate

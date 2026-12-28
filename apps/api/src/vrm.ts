@@ -1,8 +1,17 @@
 import { DAY_SECONDS } from "@solar/shared";
 
+type VrmSeries = Array<[number, number]>;
+
 export interface VrmStatsResponse {
   records?: {
-    kwh?: Array<[number, number]>;
+    /** Every energy flow added together, including battery discharge and grid import. Never bill from this. */
+    kwh?: VrmSeries | false;
+    /** Solar used directly by loads. */
+    Pc?: VrmSeries | false;
+    /** Solar stored in the battery. */
+    Pb?: VrmSeries | false;
+    /** Solar exported to the grid. */
+    Pg?: VrmSeries | false;
   };
   totals?: Record<string, unknown>;
 }
@@ -14,6 +23,30 @@ export interface DailyVrmReport {
   latestDataAt: number | null;
 }
 
+export interface VrmDevice {
+  type: string;
+  product: string;
+  lastSeen: number | null;
+}
+
+/**
+ * Solar production per timestamp. This matches Victron's own `total_solar_yield`,
+ * so a lender who opens the VRM dashboard sees the same figure we report.
+ */
+export function solarSeries(response: VrmStatsResponse | null): VrmSeries {
+  const byTimestamp = new Map<number, number>();
+  for (const flow of ["Pc", "Pb", "Pg"] as const) {
+    for (const [timestamp, kwh] of response?.records?.[flow] || []) {
+      if (!Number.isFinite(timestamp))
+        throw new Error(`Invalid VRM timestamp: ${String(timestamp)}`);
+      if (!Number.isFinite(kwh) || kwh < 0)
+        throw new Error(`Invalid VRM solar reading at ${timestamp}`);
+      byTimestamp.set(timestamp, (byTimestamp.get(timestamp) ?? 0) + kwh);
+    }
+  }
+  return [...byTimestamp].sort(([left], [right]) => left - right);
+}
+
 const MAX_ENERGY_CACHE_ENTRIES = 256;
 const MAX_U32_WH = 4_294_967_295;
 
@@ -21,34 +54,34 @@ export function parseDailyVrmResponse(
   response: VrmStatsResponse | null,
   day: number,
 ): DailyVrmReport {
-  const points = response?.records?.kwh ?? [];
+  // The combined series shows whether the system was online; only solar is billed.
+  const activity = response?.records?.kwh || [];
   let latestDataAt: number | null = null;
   let complete = false;
-  const withinDay: Array<[number, number]> = [];
-  for (const point of points) {
-    const [timestamp, kwh] = point;
+  let online = false;
+  for (const [timestamp] of activity) {
     if (!Number.isFinite(timestamp)) {
       throw new Error(`Invalid VRM timestamp: ${String(timestamp)}`);
     }
     const seconds = Math.floor(timestamp / 1000);
     if (latestDataAt === null || seconds > latestDataAt) latestDataAt = seconds;
     if (seconds >= day + DAY_SECONDS) complete = true;
-    if (seconds >= day && seconds < day + DAY_SECONDS) {
-      withinDay.push([timestamp, kwh]);
-    }
+    if (seconds >= day && seconds < day + DAY_SECONDS) online = true;
   }
   if (!complete || !response) {
     return { kind: "pending", readings: [], whTotal: 0n, latestDataAt };
   }
-  if (withinDay.length === 0) {
+  if (!online) {
     return { kind: "no-data", readings: [], whTotal: 0n, latestDataAt };
   }
   const readings = Array.from({ length: 24 }, () => 0);
-  for (const [timestamp, kwh] of withinDay) {
-    if (!Number.isFinite(kwh) || kwh < 0 || kwh > 4_294_967) {
+  for (const [timestamp, kwh] of solarSeries(response)) {
+    const seconds = Math.floor(timestamp / 1000);
+    if (seconds < day || seconds >= day + DAY_SECONDS) continue;
+    if (kwh > 4_294_967) {
       throw new Error(`Invalid VRM solar reading at ${timestamp}`);
     }
-    const hour = Math.floor((Math.floor(timestamp / 1000) - day) / 3600);
+    const hour = Math.floor((seconds - day) / 3600);
     const next = readings[hour]! + Math.round(kwh * 1000);
     if (next > MAX_U32_WH) {
       throw new Error(`VRM hourly reading overflow at ${timestamp}`);
@@ -151,6 +184,23 @@ export class VrmClient {
     return (await response.json()) as Record<string, unknown>;
   }
 
+  async devices(siteId: string): Promise<VrmDevice[]> {
+    const response = await this.request(
+      `/installations/${encodeURIComponent(siteId)}/system-overview`,
+    );
+    if (!response.ok) throw new Error(`VRM device list failed with HTTP ${response.status}`);
+    const body = (await response.json()) as {
+      records?: {
+        devices?: Array<{ name?: string; productName?: string; lastConnection?: number }>;
+      };
+    };
+    return (body.records?.devices ?? []).map((device) => ({
+      type: device.name ?? "Device",
+      product: device.productName ?? "Unknown product",
+      lastSeen: device.lastConnection ?? null,
+    }));
+  }
+
   async energy(
     siteId: string,
     from: number,
@@ -166,12 +216,10 @@ export class VrmClient {
       this.energyCache.delete(key);
     }
     const response = await this.hourlyStats(siteId, from, to);
-    const value = (response?.records?.kwh ?? [])
-      .filter(([timestamp, kwh]) => Number.isFinite(timestamp) && Number.isFinite(kwh) && kwh >= 0)
-      .map(([timestamp, kwh]) => ({
-        timestamp: Math.floor(timestamp / 1000),
-        wh: BigInt(Math.round(kwh * 1000)).toString(),
-      }));
+    const value = solarSeries(response).map(([timestamp, kwh]) => ({
+      timestamp: Math.floor(timestamp / 1000),
+      wh: BigInt(Math.round(kwh * 1000)).toString(),
+    }));
     if (this.energyCache.size >= MAX_ENERGY_CACHE_ENTRIES) {
       for (const [entryKey, entry] of this.energyCache) {
         if (entry.expiresAt <= now) this.energyCache.delete(entryKey);

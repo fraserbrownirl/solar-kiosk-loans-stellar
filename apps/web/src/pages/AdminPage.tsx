@@ -18,7 +18,7 @@ const initialForm = {
   kit_description: "",
   vrm_site_id: "209689",
   principal: "5",
-  return_percent: "25",
+  return_percent: "10",
   rate_per_kwh: "0.01",
   funding_deadline: "",
   supplier: "",

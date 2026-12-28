@@ -22,7 +22,7 @@ export function MarketplacePage() {
   const [filter, setFilter] = useState<Phase | "All">("All");
   const [showHow, setShowHow] = useState(false);
   if (!config) return <div className="loading">Loading deployment configuration…</div>;
-  const values = loans ?? [];
+  const values = [...(loans ?? [])].sort((left, right) => Number(right.id) - Number(left.id));
   const visible = filter === "All" ? values : values.filter((loan) => loan.phase === filter);
   const totalPrincipal = values.reduce((sum, loan) => sum + BigInt(loan.terms.principal), 0n);
   const active = values.filter((loan) => loan.phase === "Active").length;

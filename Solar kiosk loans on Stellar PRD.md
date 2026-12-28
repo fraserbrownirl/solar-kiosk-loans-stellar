@@ -155,8 +155,8 @@ The Victron VRM cloud is the meter of record. Each kiosk’s solar charge contro
 ### API basics
 
 - Base URL: `https://vrmapi.victronenergy.com/v2`. Reference: [VRM API docs](https://vrm-api-docs.victronenergy.com).
-- Hourly solar energy: `GET /installations/{site_id}/stats?type=kwh&interval=hours&start={unix_s}&end={unix_s}`. The `records.kwh` series is a list of `[timestamp_ms, kWh]` pairs, one per hour of solar yield.
-- A UTC day’s report = 24 readings, one per UTC hour from `day` to `day + 86400`. Each reading = 1000 × that hour’s `records.kwh` value, rounded to the nearest whole Wh. An hour with no point in the response is 0.
+- Hourly solar energy: `GET /installations/{site_id}/stats?type=kwh&interval=hours&start={unix_s}&end={unix_s}`. The `records.kwh` series is a list of `[timestamp_ms, kWh]` pairs, one per hour. It is **all** energy flows added together, not solar yield. Solar is the sum of the `Pc`, `Pb` and `Pg` series (solar to consumers, battery and grid).
+- A UTC day’s report = 24 readings, one per UTC hour from `day` to `day + 86400`. Each reading = 1000 × that hour’s `Pc + Pb + Pg`, rounded to the nearest whole Wh. An hour with no point in the response is 0.
 - Cross-check: `GET /installations/{site_id}/overallstats` returns totals for `today`, `week`, `month` and `year`. Each has `totals.total_solar_yield` in kWh. Use it to sanity-check the daily sum; the hourly readings stay the values reported.
 - VRM returns HTTP 204 when it has no data. Treat that as no data, and submit nothing.
 

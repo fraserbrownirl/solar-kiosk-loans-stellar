@@ -41,6 +41,8 @@ export interface Evidence {
     loanId: string;
     reportCount: number;
     weekCount: number;
+    principal?: string;
+    returnBps?: number;
     contributions: string[];
     claims: string[];
     totalPaid: string;
@@ -201,16 +203,68 @@ export async function deployContract(
   return { contractId: deployed.options.contractId, hash };
 }
 
-export function metadataFor(siteId: string, name: string): LoanMetadataInput {
-  return {
-    display_name: name,
-    operator_name: "VRM demo operator",
-    town: "Demo Township",
+// Synthetic installations registered in VRM. See simulation/README.md.
+const simulationProfiles: Record<
+  string,
+  { display_name: string; town: string; country: string; latitude: number; longitude: number }
+> = {
+  "1089342": {
+    display_name: "Nakuru — Synthetic Solar Kiosk",
+    town: "Nakuru",
     country: "Kenya",
-    description: "A solar battery-charging kiosk repaid from verified Victron energy production.",
-    photo_url: "",
-    kit_description: "Solar panels, battery bank, charging points, and Victron charge controller.",
-    vrm_site_id: siteId,
+    latitude: -0.3031,
+    longitude: 36.08,
+  },
+  "1089340": {
+    display_name: "Kogelo — Synthetic Solar Kiosk",
+    town: "Kogelo",
+    country: "Kenya",
+    latitude: -0.14653,
+    longitude: 34.12924,
+  },
+  "1089341": {
+    display_name: "Mto wa Mbu — Synthetic Solar Kiosk",
+    town: "Mto wa Mbu",
+    country: "Tanzania",
+    latitude: -3.3767101,
+    longitude: 35.8558004,
+  },
+};
+
+// Real systems Victron shares publicly for demonstrations, with the names VRM shows for them.
+const victronDemoSystems: Record<string, string> = {
+  "209689": "Off-grid",
+  "219742": "ESS System",
+  "374891": "Multiple EV Chargers",
+};
+
+export function metadataFor(siteId: string, dataSource: "vrm" | "simulation"): LoanMetadataInput {
+  const shared = { photo_url: "", vrm_site_id: siteId, data_source: dataSource };
+  if (dataSource === "simulation") {
+    const profile = simulationProfiles[siteId];
+    if (!profile) throw new Error(`No simulation metadata profile for VRM site ${siteId}`);
+    return {
+      ...shared,
+      ...profile,
+      operator_name: "Testnet demo operator",
+      description: "Synthetic VRM installation used for demonstration; telemetry is simulated.",
+      kit_description:
+        "Solar panels, battery bank, charging points, and Victron charge controller.",
+    };
+  }
+  const system = victronDemoSystems[siteId];
+  return {
+    ...shared,
+    display_name: system ? `Victron demo: ${system}` : `Solar kiosk on VRM site ${siteId}`,
+    operator_name: "Testnet demo operator",
+    town: "",
+    country: "",
+    description: system
+      ? "Test loan repaid from a real system that Victron shares publicly for demonstrations. It is not one of our kiosks."
+      : "A solar battery-charging kiosk repaid from Victron energy production.",
+    kit_description: system
+      ? "See the equipment list Victron reports for this site."
+      : "Solar panels, battery bank, charging points, and Victron charge controller.",
   };
 }
 

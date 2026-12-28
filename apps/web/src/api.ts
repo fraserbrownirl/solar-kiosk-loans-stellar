@@ -4,6 +4,7 @@ import type {
   PositionView,
   ReportView,
   ReporterStatus,
+  VictronComparison,
   WeekView,
 } from "@solar/shared";
 
@@ -22,6 +23,8 @@ export const api = {
   loan: (id: string) => request<LoanView>(`/loans/${encodeURIComponent(id)}`),
   reports: (id: string) => request<ReportView[]>(`/loans/${encodeURIComponent(id)}/reports`),
   weeks: (id: string) => request<WeekView[]>(`/loans/${encodeURIComponent(id)}/weeks`),
+  victron: (id: string, day: number) =>
+    request<VictronComparison>(`/loans/${encodeURIComponent(id)}/victron/${day}`),
   positions: (address: string) =>
     request<PositionView[]>(`/lenders/${encodeURIComponent(address)}/positions`),
   operatorLoans: (address: string) =>

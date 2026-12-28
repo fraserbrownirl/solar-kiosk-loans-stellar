@@ -226,6 +226,37 @@ export async function buildApp(options: AppOptions) {
       return vrm.energy(loan.vrm_site_id, from, to);
     },
   );
+  // Lets anyone compare a signed report with what Victron shows for the same UTC day.
+  app.get<{ Params: { id: string; day: string } }>(
+    "/loans/:id/victron/:day",
+    { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },
+    async (request, reply) => {
+      const loan = await getLoan(db, assertValidLoanId(request.params.id));
+      const day = Number(request.params.day);
+      if (!loan) return reply.code(404).send({ error: "Loan not found" });
+      if (!Number.isSafeInteger(day) || day <= 0 || day % 86_400 !== 0) {
+        return reply.code(400).send({ error: "day must be a UTC midnight timestamp" });
+      }
+      if (!loan.vrm_site_id) return reply.code(409).send({ error: "Loan has no VRM site" });
+      try {
+        const [energy, devices] = await Promise.all([
+          vrm.energy(loan.vrm_site_id, day, day + 86_399),
+          vrm.devices(loan.vrm_site_id),
+        ]);
+        const readings = Array.from({ length: 24 }, () => 0);
+        for (const { timestamp, wh } of energy) {
+          const hour = Math.floor((timestamp - day) / 3600);
+          if (hour >= 0 && hour < 24) readings[hour] = readings[hour]! + Number(wh);
+        }
+        return { siteId: loan.vrm_site_id, day, readings, devices };
+      } catch (error) {
+        request.log.warn({ error }, "VRM comparison unavailable");
+        return reply
+          .code(502)
+          .send({ error: "This Victron system is not open to this app right now" });
+      }
+    },
+  );
   app.get<{ Params: { address: string } }>("/lenders/:address/positions", async (request) => {
     const positions = await lenderPositions(db, request.params.address);
     return mapConcurrent(positions, 5, async (position) => ({

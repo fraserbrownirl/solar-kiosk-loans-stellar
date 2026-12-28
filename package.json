@@ -13,8 +13,8 @@
   "scripts": {
     "build": "npm run build -w @solar/shared && npm run build -w @solar/api && npm run build -w @solar/web",
     "dev": "npm run build -w @solar/shared && concurrently \"npm run dev -w @solar/api\" \"npm run dev -w @solar/web\"",
-    "test": "npm run test -w @solar/shared && npm run test -w @solar/api && npm run test -w @solar/web",
-    "typecheck": "npm run typecheck -w @solar/shared && npm run typecheck -w @solar/api && npm run typecheck -w @solar/web && npm run typecheck:scripts",
+    "test": "npm run build -w @solar/shared && npm run test -w @solar/shared && npm run test -w @solar/api && npm run test -w @solar/web",
+    "typecheck": "npm run build -w @solar/shared && npm run typecheck -w @solar/shared && npm run typecheck -w @solar/api && npm run typecheck -w @solar/web && npm run typecheck:scripts",
     "typecheck:scripts": "tsc -p tsconfig.scripts.json",
     "contract:build": "stellar contract build",
     "contract:test": "cargo test",
@@ -23,6 +23,7 @@
     "accounts:setup": "tsx scripts/setup-test-accounts.ts",
     "seed": "tsx scripts/seed.ts",
     "e2e": "tsx scripts/e2e.ts",
+    "metadata:sync": "tsx scripts/sync-metadata.ts",
     "demo": "docker compose up --build",
     "simulation:up": "docker compose -f simulation/docker-compose.yml up -d",
     "simulation:ids": "bash simulation/ids.sh",
@@ -32,15 +33,8 @@
     "check": "npm run typecheck && npm test && npm run build && npm run contract:test && npm run contract:lint"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "@types/node": "^24.19.5",
-    "@vitest/coverage-v8": "^5.1.2",
     "concurrently": "^9.2.1",
-    "eslint": "^9.39.5",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "prettier": "^3.10.3",
     "tsx": "^4.21.0",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.77.0"
+    "typescript": "^5.9.3"
   }
 }
