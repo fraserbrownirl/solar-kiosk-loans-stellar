@@ -1,0 +1,9 @@
+node_modules
+dist
+target
+coverage
+package-lock.json
+deployments
+**/fixtures
+*.md
+*.html

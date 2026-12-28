@@ -2,6 +2,9 @@ use soroban_sdk::{Env, IntoVal, TryFromVal, Val};
 
 use crate::types::DataKey;
 
+// Stellar archives entries whose time to live (TTL) runs out. Every access extends the
+// entry to the maximum, but only once 100 ledgers have passed, to avoid paying for it
+// on every call.
 pub fn extend_instance(env: &Env) {
     let max_ttl = env.storage().max_ttl();
     env.storage()

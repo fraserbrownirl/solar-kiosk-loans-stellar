@@ -1,7 +1,18 @@
-import type { LoanMetadataInput, LoanView, Phase, PositionView, ReportView, WeekView } from "@solar/shared";
+import type {
+  LoanMetadataInput,
+  LoanView,
+  OperatorLoanView,
+  Phase,
+  PositionView,
+  ReporterStatus,
+  ReportView,
+  WeekView,
+} from "@solar/shared";
 import type { PoolClient } from "pg";
 
 import type { Database } from "./db.js";
+
+const textOrNull = (value: unknown) => (typeof value === "string" ? value : null);
 
 export function mapLoan(row: Record<string, unknown>): LoanView {
   return {
@@ -19,6 +30,7 @@ export function mapLoan(row: Record<string, unknown>): LoanView {
     phase: row.phase as Phase,
     raised: String(row.raised),
     total_owed: String(row.total_owed),
+    funded_at: Number(row.funded_at),
     first_day: Number(row.first_day),
     next_week: Number(row.next_week),
     total_invoiced: String(row.total_invoiced),
@@ -38,7 +50,7 @@ export function mapLoan(row: Record<string, unknown>): LoanView {
     vrm_site_id: String(row.vrm_site_id),
     data_source: row.data_source === "simulation" ? "simulation" : "vrm",
     last_vrm_data_at: row.last_vrm_data_at === null ? null : Number(row.last_vrm_data_at),
-    vrm_error: row.vrm_error === null ? null : String(row.vrm_error),
+    vrm_error: textOrNull(row.vrm_error),
     arrears: (BigInt(String(row.total_invoiced)) - BigInt(String(row.total_paid))).toString(),
   };
 }
@@ -50,7 +62,7 @@ export function mapReport(row: Record<string, unknown>): ReportView {
     readings: (row.readings as unknown[]).map(Number),
     wh_total: String(row.wh_total),
     submitted_at: Number(row.submitted_at),
-    tx_hash: row.tx_hash === null ? null : String(row.tx_hash),
+    tx_hash: textOrNull(row.tx_hash),
   };
 }
 
@@ -62,7 +74,7 @@ export function mapWeek(row: Record<string, unknown>): WeekView {
     due: String(row.due),
     paid: String(row.paid),
     outstanding: (BigInt(String(row.due)) - BigInt(String(row.paid))).toString(),
-    tx_hash: row.tx_hash === null ? null : String(row.tx_hash),
+    tx_hash: textOrNull(row.tx_hash),
   };
 }
 
@@ -91,7 +103,8 @@ export async function loanWeeks(db: Database, id: string): Promise<WeekView[]> {
 export async function lenderPositions(db: Database, lender: string) {
   const result = await db.query(
     `SELECT p.id, p.lender, p.contributed, p.claimed, p.refunded,
-      l.display_name, l.phase, l.total_paid, l.total_claimed, l.funding_deadline
+      l.display_name, l.phase, l.total_paid, l.total_claimed, l.funding_deadline,
+      l.funded_at
      FROM positions p JOIN loans l ON l.id = p.id
      WHERE p.lender = $1 ORDER BY p.id LIMIT 100`,
     [lender],
@@ -108,18 +121,20 @@ export async function lenderPositions(db: Database, lender: string) {
     total_paid: String(row.total_paid),
     total_claimed: String(row.total_claimed),
     funding_deadline: Number(row.funding_deadline),
+    funded_at: Number(row.funded_at),
   }));
 }
 
-export async function operatorLoans(db: Database, operator: string) {
-  const result = await db.query(`${LOAN_SELECT} WHERE operator = $1 ORDER BY id`, [operator]);
-  return Promise.all(result.rows.map(async (row) => {
-    const loan = mapLoan(row);
-    const invoices = await db.query(
-      "SELECT * FROM weeks WHERE id = $1 AND paid < due ORDER BY week",
-      [loan.id],
-    );
-    return { ...loan, open_invoices: invoices.rows.map(mapWeek) };
+export async function operatorLoans(db: Database, operator: string): Promise<OperatorLoanView[]> {
+  const loans = await db.query(`${LOAN_SELECT} WHERE operator = $1 ORDER BY id`, [operator]);
+  const invoices = await db.query(
+    "SELECT * FROM weeks WHERE id = ANY($1) AND paid < due ORDER BY week",
+    [loans.rows.map((row) => row.id as string)],
+  );
+  const weeks = invoices.rows.map(mapWeek);
+  return loans.rows.map(mapLoan).map((loan) => ({
+    ...loan,
+    open_invoices: weeks.filter((week) => week.id === loan.id),
   }));
 }
 
@@ -149,10 +164,19 @@ export async function saveMetadata(
   );
 }
 
-export async function reporterFailures(db: Database) {
-  const result = await db.query(
-    `SELECT id, kind, loan_id, day, week, last_error, updated_at
-     FROM reporter_queue WHERE last_error IS NOT NULL ORDER BY updated_at DESC LIMIT 50`,
+/** Jobs that failed or are waiting on a problem, newest first. */
+export async function reporterFailures(db: Database): Promise<ReporterStatus["failures"]> {
+  const { rows } = await db.query(
+    `SELECT id, kind, loan_id, day, week, last_error, updated_at FROM reporter_queue
+     WHERE last_error IS NOT NULL AND status <> 'succeeded' ORDER BY updated_at DESC LIMIT 50`,
   );
-  return result.rows.map((row) => ({ ...row, id: Number(row.id), loan_id: String(row.loan_id) }));
+  return rows.map((row) => ({
+    id: Number(row.id),
+    kind: String(row.kind),
+    loan_id: String(row.loan_id),
+    day: row.day === null ? null : Number(row.day),
+    week: row.week === null ? null : Number(row.week),
+    last_error: String(row.last_error),
+    updated_at: (row.updated_at as Date).toISOString(),
+  }));
 }

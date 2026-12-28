@@ -1,11 +1,4 @@
-export const PHASES = [
-  "Funding",
-  "Funded",
-  "Disbursed",
-  "Active",
-  "Repaid",
-  "Refunding",
-] as const;
+export const PHASES = ["Funding", "Funded", "Disbursed", "Active", "Repaid", "Refunding"] as const;
 
 export type Phase = (typeof PHASES)[number];
 export type NetworkName = "testnet" | "mainnet";
@@ -45,6 +38,8 @@ export interface Loan {
   phase: Phase;
   raised: string;
   total_owed: string;
+  /** Unix seconds when the raise filled, or 0. Starts the disbursement window. */
+  funded_at: number;
   first_day: number;
   next_week: number;
   total_invoiced: string;
@@ -86,6 +81,11 @@ export interface PositionView {
   total_paid: string;
   total_claimed: string;
   funding_deadline: number;
+  funded_at: number;
+}
+
+export interface OperatorLoanView extends LoanView {
+  open_invoices: WeekView[];
 }
 
 export interface ReportView {
@@ -95,6 +95,21 @@ export interface ReportView {
   wh_total: string;
   submitted_at: number;
   tx_hash: string | null;
+}
+
+/** Victron's own solar figures for one UTC day, for comparison with the signed report. */
+export interface VictronComparison {
+  siteId: string;
+  day: number;
+  readings: number[];
+  devices: Array<{ type: string; product: string; lastSeen: number | null }>;
+}
+
+/** What the platform can read from a VRM installation, checked before a loan is created. */
+export interface VrmSiteCheck {
+  accessible: boolean;
+  /** Null when the installation has no location, or the owner hides it from the platform. */
+  location: { latitude: number; longitude: number } | null;
 }
 
 export interface WeekView {

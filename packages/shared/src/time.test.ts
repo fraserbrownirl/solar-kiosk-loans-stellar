@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  DAY_SECONDS,
-  daysBetween,
-  utcDayStart,
-  weekReadyAt,
-  weekStart,
-} from "./time.js";
+import { DAY_SECONDS, daysBetween, utcDayStart, weekReadyAt, weekStart } from "./time.js";
 
 describe("UTC billing time", () => {
   it("uses Monday 00:00 UTC week boundaries", () => {
@@ -16,9 +10,7 @@ describe("UTC billing time", () => {
   it("handles exact UTC day boundaries", () => {
     expect(utcDayStart(1_760_000_000)).toBe(1_759_968_000);
     expect(daysBetween(1_759_968_000, 1_760_140_800)).toEqual([
-      1_759_968_000,
-      1_760_054_400,
-      1_760_140_800,
+      1_759_968_000, 1_760_054_400, 1_760_140_800,
     ]);
   });
 

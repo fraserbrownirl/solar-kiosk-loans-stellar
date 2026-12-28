@@ -1,3 +1,22 @@
+// Solar kiosk loans.
+//
+// A loan moves through these phases and never goes back:
+//
+//   Funding -> Funded -> Disbursed -> Active -> Repaid
+//      \          \
+//       `----------`--> Refunding
+//
+// Lenders fund the principal, the supplier is paid, and the reporter then
+// submits hourly energy readings for each day. Each closed week turns its
+// energy into an invoice, and every payment is split between the lenders in
+// proportion to what they contributed.
+//
+// Every loan holds its tokens in this one contract, so each function must only
+// move an amount that the loan's own totals account for.
+//
+// Comments here use `//`, not `///`: doc comments are compiled into the contract
+// interface and would change the WASM hash of the deployed contract.
+
 #![no_std]
 
 mod storage;
@@ -90,6 +109,9 @@ fn require_admin(env: &Env, admin: &Address) {
     );
 }
 
+// The manager must also still be an admin, so removing an admin stops them from
+// disbursing or activating the loans they manage. `set_manager` hands such a loan
+// to a current admin.
 fn require_current_manager(env: &Env, loan: &Loan) {
     loan.manager.require_auth();
     let admins: Vec<Address> = env.storage().instance().get(&DataKey::Admins).unwrap();
@@ -123,11 +145,21 @@ fn load_week(env: &Env, id: u64, week: u64) -> WeekInvoice {
         .unwrap_or_else(|| panic_with_error!(env, ContractError::InvalidInput))
 }
 
+// Weeks start on Monday 00:00 UTC. `MONDAY_EPOCH` is the first Monday after 1970-01-01.
 fn week_start(env: &Env, day: u64) -> u64 {
     check(env, day >= MONDAY_EPOCH, ContractError::MisalignedTimestamp);
     day - ((day - MONDAY_EPOCH) % WEEK)
 }
 
+// How lenders are paid.
+//
+// Updating every lender on each payment would be too expensive, so the loan keeps
+// `reward_index`: the total paid so far per unit of principal, multiplied by
+// `SCALE`. A position stores the index it last saw. The amount earned since then is
+// `contributed * (loan.reward_index - position.index)`, still multiplied by `SCALE`.
+//
+// `accrue` moves that amount into `pending_scaled` and catches the position up. It
+// must run before `contributed` or `pending_scaled` changes.
 fn accrue(env: &Env, loan: &Loan, position: &mut Position) {
     let delta = sub(env, loan.reward_index, position.index);
     let accrued = mul(env, position.contributed, delta);
@@ -135,6 +167,7 @@ fn accrue(env: &Env, loan: &Loan, position: &mut Position) {
     position.index = loan.reward_index;
 }
 
+// The result of `accrue` without changing the position.
 fn pending_scaled(env: &Env, loan: &Loan, position: &Position) -> i128 {
     let delta = sub(env, loan.reward_index, position.index);
     add(
@@ -144,6 +177,9 @@ fn pending_scaled(env: &Env, loan: &Loan, position: &Position) -> i128 {
     )
 }
 
+// Each lender's share is rounded down to a whole token unit, so a few units can be
+// left over once the loan is repaid. The last lender to join receives them, which
+// leaves nothing stuck in the contract. The loop is bounded by `MAX_LENDERS`.
 fn distribute_final_dust(env: &Env, id: u64, loan: &Loan) {
     let lenders: Vec<Address> =
         get_persistent(env, &DataKey::Lenders(id)).unwrap_or_else(|| Vec::new(env));
@@ -198,6 +234,7 @@ impl SolarKioskLoans {
         AdminsSetEvent { loan_id: 0, admins }.publish(&env);
     }
 
+    // Both owners sign, so ownership cannot be handed to a mistyped address.
     pub fn set_owner(env: Env, new_owner: Address) {
         extend_instance(&env);
         require_initialized(&env);
@@ -216,6 +253,7 @@ impl SolarKioskLoans {
         .publish(&env);
     }
 
+    // The new manager can only act while they are an admin: see `require_current_manager`.
     pub fn set_manager(env: Env, admin: Address, id: u64, manager: Address) {
         extend_instance(&env);
         require_initialized(&env);
@@ -351,7 +389,10 @@ impl SolarKioskLoans {
             ContractError::InvalidInput,
         );
         let multiplier = 10_000_i128 + i128::from(terms.return_bps);
+        // The fixed return is rounded down.
         let total_owed = mul(&env, terms.principal, multiplier) / 10_000;
+        // Reject terms whose later arithmetic could overflow. Otherwise a funded loan
+        // could reach a payment or a week that always fails.
         mul(&env, total_owed, SCALE);
         let max_weekly_wh = i128::from(MAX_HOURLY_WH) * 24 * 7;
         mul(&env, max_weekly_wh, terms.rate_per_kwh);
@@ -402,8 +443,12 @@ impl SolarKioskLoans {
             env.ledger().timestamp() <= loan.terms.funding_deadline,
             ContractError::DeadlinePassed,
         );
+        // A contribution larger than the space left is filled up to the principal, so
+        // two lenders racing for the last place do not both fail.
         let room = sub(&env, loan.terms.principal, loan.raised);
         let accepted = if amount < room { amount } else { room };
+        // The last contribution may be below the minimum, or the loan could get stuck
+        // just short of its principal.
         check(
             &env,
             accepted >= MIN_CONTRIBUTION || accepted == room,
@@ -456,6 +501,9 @@ impl SolarKioskLoans {
         }
     }
 
+    // Lenders can take their money back once the raise misses its deadline, or once a
+    // funded loan has not been disbursed within `DISBURSE_WINDOW`. The first refund moves
+    // the loan to Refunding; no admin is needed.
     pub fn refund(env: Env, lender: Address, id: u64) {
         extend_instance(&env);
         require_initialized(&env);
@@ -501,6 +549,7 @@ impl SolarKioskLoans {
         .publish(&env);
     }
 
+    // The supplier receives the whole principal. From here on refunds are impossible.
     pub fn disburse(env: Env, id: u64) {
         extend_instance(&env);
         require_initialized(&env);
@@ -526,6 +575,7 @@ impl SolarKioskLoans {
         .publish(&env);
     }
 
+    // `first_day` may lie up to `MAX_BACKFILL` in the past, for a kiosk that is already running.
     pub fn activate(env: Env, id: u64, first_day: u64) {
         extend_instance(&env);
         require_initialized(&env);
@@ -563,6 +613,8 @@ impl SolarKioskLoans {
         .publish(&env);
     }
 
+    // A report can be replaced until its week is closed, so the reporter can correct a
+    // day when late readings arrive.
     pub fn submit_report(env: Env, id: u64, day: u64, readings: Vec<u32>) {
         extend_instance(&env);
         require_initialized(&env);
@@ -614,6 +666,9 @@ impl SolarKioskLoans {
         .publish(&env);
     }
 
+    // Weeks close strictly in order, `GRACE` after they end. A day without a report counts
+    // as zero energy. Only the reporter can close a week at first. After
+    // `PUBLIC_CLOSE_DELAY` anyone can, so an absent reporter cannot stop invoicing.
     pub fn close_week(env: Env, id: u64, week: u64) {
         extend_instance(&env);
         require_initialized(&env);
@@ -633,6 +688,7 @@ impl SolarKioskLoans {
         let week_end = add_time(&env, week, WEEK);
         let ready_at = add_time(&env, week_end, GRACE);
         check(&env, ready_at <= now, ContractError::WeekNotReady);
+        // A backfilled week ended before activation, so its delay counts from activation.
         let public_base = if week_end > loan.activated_at {
             week_end
         } else {
@@ -653,6 +709,7 @@ impl SolarKioskLoans {
         }
         let calculated = mul(&env, wh_total as i128, loan.terms.rate_per_kwh) / 1000;
         let remaining = sub(&env, loan.total_owed, loan.total_invoiced);
+        // The last invoice stops at the total owed.
         let due = if calculated > remaining {
             remaining
         } else {
@@ -683,6 +740,8 @@ impl SolarKioskLoans {
         .publish(&env);
     }
 
+    // Anyone may pay on the operator's behalf. A payment can only cover what has been
+    // invoiced, and settles the oldest open week first.
     pub fn pay(env: Env, operator: Address, id: u64, amount: i128) {
         extend_instance(&env);
         require_initialized(&env);
@@ -728,6 +787,8 @@ impl SolarKioskLoans {
         }
         set_persistent(&env, &DataKey::OpenWeeks(id), &still_open);
         loan.total_paid = add(&env, loan.total_paid, amount);
+        // Carry the division remainder into the next payment, so rounding does not add up
+        // over many small payments.
         let numerator = add(&env, mul(&env, amount, SCALE), loan.reward_remainder);
         loan.reward_index = add(&env, loan.reward_index, numerator / loan.terms.principal);
         loan.reward_remainder = numerator % loan.terms.principal;
@@ -768,8 +829,11 @@ impl SolarKioskLoans {
         accrue(&env, &loan, &mut position);
         let amount = position.pending_scaled / SCALE;
         check(&env, amount > 0, ContractError::NothingToClaim);
+        // A loan can never pay out more than it was paid. The accounting above already
+        // guarantees this; the check protects the other loans if that is ever wrong.
         let available = sub(&env, loan.total_paid, loan.total_claimed);
         check(&env, amount <= available, ContractError::Overflow);
+        // Keep the fraction of a unit for the next claim.
         position.pending_scaled %= SCALE;
         position.claimed = add(&env, position.claimed, amount);
         loan.total_claimed = add(&env, loan.total_claimed, amount);
@@ -861,6 +925,8 @@ impl SolarKioskLoans {
             .unwrap_or(0)
     }
 
+    // Extends the lifetime of stored entries so that the network does not archive them.
+    // Anyone may call it, and it changes nothing else.
     pub fn bump(env: Env, id: u64, lenders: Vec<Address>, weeks: Vec<u64>, days: Vec<u64>) {
         extend_instance(&env);
         require_initialized(&env);

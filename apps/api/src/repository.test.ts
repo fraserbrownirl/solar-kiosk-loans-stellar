@@ -44,7 +44,19 @@ describe("API row serialization", () => {
   });
 
   it("normalizes report and invoice timestamps", () => {
-    expect(mapReport({ id: 1, day: "1767225600", readings: [100], wh_total: "100", submitted_at: "1767312000", tx_hash: null }).day).toBe(1767225600);
-    expect(mapWeek({ id: 1, week: "1767139200", wh_total: "100", due: "200", paid: "50", tx_hash: null }).outstanding).toBe("150");
+    expect(
+      mapReport({
+        id: 1,
+        day: "1767225600",
+        readings: [100],
+        wh_total: "100",
+        submitted_at: "1767312000",
+        tx_hash: null,
+      }).day,
+    ).toBe(1767225600);
+    expect(
+      mapWeek({ id: 1, week: "1767139200", wh_total: "100", due: "200", paid: "50", tx_hash: null })
+        .outstanding,
+    ).toBe("150");
   });
 });

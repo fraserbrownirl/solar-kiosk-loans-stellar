@@ -58,4 +58,15 @@ const evidence: Evidence = {
 saveEvidence(evidence);
 record(evidence, "Upload contract WASM", uploaded.hash, configured);
 record(evidence, "Deploy and initialize contract", deployed.hash, configured);
-console.log(JSON.stringify({ network: selectedNetwork, contractId: deployed.contractId, token: configured.token, wasmHash: uploaded.wasmHash }, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      network: selectedNetwork,
+      contractId: deployed.contractId,
+      token: configured.token,
+      wasmHash: uploaded.wasmHash,
+    },
+    null,
+    2,
+  ),
+);

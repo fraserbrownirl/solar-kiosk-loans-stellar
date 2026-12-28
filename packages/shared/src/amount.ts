@@ -10,10 +10,7 @@ export function parseToken(value: string): bigint {
   return BigInt(whole) * TOKEN_SCALE + BigInt(fraction.padEnd(7, "0") || "0");
 }
 
-export function formatToken(
-  baseUnits: string | bigint,
-  decimals = 2,
-): string {
+export function formatToken(baseUnits: string | bigint, decimals = 2): string {
   if (!Number.isInteger(decimals) || decimals < 0 || decimals > 7) {
     throw new Error("Display decimals must be between 0 and 7");
   }
@@ -21,10 +18,7 @@ export function formatToken(
   const negative = value < 0;
   const absolute = negative ? -value : value;
   const whole = absolute / TOKEN_SCALE;
-  const fraction = (absolute % TOKEN_SCALE)
-    .toString()
-    .padStart(7, "0")
-    .slice(0, decimals);
+  const fraction = (absolute % TOKEN_SCALE).toString().padStart(7, "0").slice(0, decimals);
   return `${negative ? "-" : ""}${whole.toLocaleString("en-US")}${decimals ? `.${fraction}` : ""}`;
 }
 
@@ -38,9 +32,7 @@ export function formatKwh(wh: string | bigint, decimals = 1): string {
   const factor = 10n ** BigInt(decimals);
   const scaled = (absolute * factor) / 1000n;
   const whole = scaled / factor;
-  const fraction = decimals
-    ? `.${(scaled % factor).toString().padStart(decimals, "0")}`
-    : "";
+  const fraction = decimals ? `.${(scaled % factor).toString().padStart(decimals, "0")}` : "";
   return `${negative ? "-" : ""}${whole.toLocaleString("en-US")}${fraction}`;
 }
 

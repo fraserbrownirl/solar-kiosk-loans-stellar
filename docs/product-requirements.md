@@ -27,7 +27,7 @@ The build has two main goals:
 | Supplier | Address set per loan | Receives the full principal when the loan is disbursed |
 | Reporter | The backend’s reporter account; the same address is set on every loan | Submit daily kWh reports |
 
-Removing an admin stops them creating new loans only. Loans they already created keep them as manager.
+Removing an admin also stops them from disbursing or activating the loans they manage. A current admin can hand those loans to another manager with `set_manager`.
 
 ## Loan lifecycle and terms
 
@@ -45,13 +45,13 @@ Each loan is fixed at creation by these terms:
 
 Phases, in order:
 
-1. **Funding.** Lenders contribute the configured token until `raised == principal`. A contribution that would take `raised` past `principal` is rejected.
+1. **Funding.** Lenders contribute the configured token until `raised == principal`. A contribution larger than the space left is accepted up to `principal`; the lender keeps the rest.
 2. **Funded.** Reached automatically on the contribution that fills the raise. No more contributions are accepted.
 3. **Disbursed.** The loan manager sends exactly `principal` from the loan’s escrow to the supplier.
 4. **Active.** The loan manager sets the first reporting day (a UTC midnight). From then on, the reporter submits daily kWh, weeks are invoiced, and the operator repays.
 5. **Repaid.** Reached automatically when `total_paid == total_owed`. No more reports or invoices. Lenders can still claim.
 
-If `funding_deadline` passes while still in Funding, the loan moves to **Refunding**. Each lender can then withdraw exactly what they contributed. Nothing else is possible on that loan.
+If `funding_deadline` passes while still in Funding, if a funded loan is not disbursed within seven days, or if an admin cancels the loan before disbursement, the loan moves to **Refunding**. Each lender can then withdraw exactly what they contributed. Nothing else is possible on that loan.
 
 Repayment rules:
 
@@ -114,7 +114,7 @@ Storage and state archival:
 | `disburse(id)` | current manager | Funded phase. Moves exactly `principal` to the supplier. Phase becomes Disbursed. |
 | `activate(id, first_day)` | current manager | Disbursed phase. `first_day` is a UTC midnight, not in the future and at most 28 days back. Sets `next_week` to the Monday on or before `first_day`. Phase becomes Active. |
 | `submit_report(id, day, readings)` | reporter | Active phase, after the day ends and before its week closes. Exactly 24 hourly readings, each at most 1,000,000 Wh. A reporter may correct an existing report while its week remains open. |
-| `close_week(id, week)` | reporter, then anyone | Active phase with remaining principal to invoice. After the 48-hour grace the reporter may close; permissionless closure opens 14 days after the later of week end and activation. Missing days count as zero. |
+| `close_week(id, week)` | reporter, then anyone | Active phase, while `total_invoiced < total_owed`. After the 48-hour grace the reporter may close; permissionless closure opens 14 days after the later of week end and activation. Missing days count as zero. |
 | `pay(operator, id, amount)` | any payer | Active phase. `0 < amount ≤ total_invoiced − total_paid`. Moves tokens from the authorizing payer, settles `OpenWeeks` oldest first, and credits lenders. Phase becomes Repaid when `total_paid == total_owed`. |
 | `claim(lender, id)` | lender | Active or Repaid phase. Pays `pending_scaled / SCALE`; final repayment assigns integer rounding residue so all paid base units remain claimable. |
 | `get_loan`, `get_position`, `claimable`, `get_report`, `get_week`, `open_weeks`, `admins` | none | Read-only views. `bump(id, lenders, weeks, days)` accepts at most 100 explicitly supplied keys per call and extends existing entries without scanning loan history. |
@@ -146,7 +146,7 @@ Emit an event for: `AdminsSet`, `OwnerSet`, `LoanCreated`, `LoanUpdated`, `Contr
 
 ### Errors
 
-Use distinct error codes for: not initialised, already initialised, unauthorised, invalid input, invalid phase, deadline passed, deadline not passed, funding cap exceeded, already refunded, misaligned timestamp, day not ended, report exists, week already invoiced, week not ready, week out of order, overpayment, nothing to claim, overflow.
+Use distinct error codes for: not initialised, already initialised, unauthorised, invalid input, invalid phase, deadline passed, deadline not passed, funding cap exceeded (reserved: contributions are partly accepted), already refunded, misaligned timestamp, day not ended, report exists (reserved: reports can be corrected), week already invoiced, week not ready, week out of order, overpayment, nothing to claim, overflow.
 
 ## Victron VRM integration
 
@@ -155,8 +155,8 @@ The Victron VRM cloud is the meter of record. Each kiosk’s solar charge contro
 ### API basics
 
 - Base URL: `https://vrmapi.victronenergy.com/v2`. Reference: [VRM API docs](https://vrm-api-docs.victronenergy.com).
-- Hourly solar energy: `GET /installations/{site_id}/stats?type=kwh&interval=hours&start={unix_s}&end={unix_s}`. The `records.kwh` series is a list of `[timestamp_ms, kWh]` pairs, one per hour of solar yield.
-- A UTC day’s report = 24 readings, one per UTC hour from `day` to `day + 86400`. Each reading = 1000 × that hour’s `records.kwh` value, rounded to the nearest whole Wh. An hour with no point in the response is 0.
+- Hourly solar energy: `GET /installations/{site_id}/stats?type=kwh&interval=hours&start={unix_s}&end={unix_s}`. The `records.kwh` series is a list of `[timestamp_ms, kWh]` pairs, one per hour. It is **all** energy flows added together, not solar yield. Solar is the sum of the `Pc`, `Pb` and `Pg` series (solar to consumers, battery and grid).
+- A UTC day’s report = 24 readings, one per UTC hour from `day` to `day + 86400`. Each reading = 1000 × that hour’s `Pc + Pb + Pg`, rounded to the nearest whole Wh. An hour with no point in the response is 0.
 - Cross-check: `GET /installations/{site_id}/overallstats` returns totals for `today`, `week`, `month` and `year`. Each has `totals.total_solar_yield` in kWh. Use it to sanity-check the daily sum; the hourly readings stay the values reported.
 - VRM returns HTTP 204 when it has no data. Treat that as no data, and submit nothing.
 
@@ -173,6 +173,8 @@ The Victron VRM cloud is the meter of record. Each kiosk’s solar charge contro
 - The platform account creates a personal access token in VRM under Preferences → Integrations → Access tokens. The backend keeps it server-side only.
 - Every request sends it as the header `x-authorization: Token {access_token}`, with exactly one space after `Token`. It never uses `Bearer`, which is for short-lived login tokens such as the demo login.
 - When a loan is created, the backend checks that the platform account can read the loan’s `vrm_site_id`. If it can’t, it shows the admin an error.
+- `GET /installations/{site_id}/widgets/GPS` returns the installation’s latitude (`lt`) and longitude (`lg`). The same check offers them to the admin, who decides whether lenders see them. They are never published automatically.
+- An operator can also turn on Share in VRM. `POST /auth/verifyshare` with `{ idSite, token }` returns the read-only login that the share page itself uses. The public comparison reads shared systems this way; the reporter never does. Victron doesn’t document this call, so if it stops working the panel says the data is unavailable and the dashboard link still works.
 
 ### Data rules
 
@@ -246,10 +248,10 @@ A React and TypeScript web app that works on mobile. It connects wallets through
 | Page | Who | Shows and does |
 | --- | --- | --- |
 | Marketplace | Everyone | Loan cards: photo, name, location, principal, % raised, return %, rate per kWh, funding deadline, phase |
-| Loan | Everyone | Terms; funding progress; contribute form; daily kWh chart; weekly invoices (Wh, due, paid, outstanding); repayment progress (`total_paid / total_owed`); arrears; links to each transaction in a Stellar explorer |
+| Loan | Everyone | Terms; funding progress; contribute form; daily kWh chart; weekly invoices (Wh, due, paid, outstanding); repayment progress (`total_paid / total_owed`); arrears; a pinned satellite map and the public Victron dashboard, when the kiosk has them; links to each transaction in a Stellar explorer |
 | Portfolio | Lender | Positions per loan: contributed, claimed, claimable; Claim button; Refund button once a loan’s funding deadline has passed unfilled (the first refund call moves the loan to Refunding) |
 | Operator | Operator | Their loans: outstanding balance and open invoices; one Pay action (defaults to the full outstanding, editable) |
-| Admin | Admin | Create loan (terms, `vrm_site_id` with a live VRM access check, metadata; the reporter field is prefilled with the backend's reporter address); Disburse; Activate (choose `first_day`); VRM status per loan; reporter balance and failures |
+| Admin | Admin | Create loan (terms, `vrm_site_id` with a live VRM access check that fills in the location, metadata; the reporter field is prefilled with the backend's reporter address); Disburse; Activate (choose `first_day`); VRM status per loan; reporter balance and failures |
 | Owner | Owner | Edit the admin list |
 
 - Before building any transaction, check that the wallet and RPC are on the configured Stellar network (by network passphrase). If they aren’t, refuse.

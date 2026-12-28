@@ -1,17 +1,12 @@
-import { formatKwh, formatToken, parseToken, type LoanView, type WeekView } from "@solar/shared";
+import { formatKwh, parseToken, type LoanView, type WeekView } from "@solar/shared";
 import { useState } from "react";
 
 import { calculateEnergyInvoice } from "./energy-math.js";
+import { invoiceAmount, utcDate } from "./format.js";
 import "./energy-invoice.css";
 
-// Keep at least two decimals, without hiding small rates or partial payments.
-export function invoiceAmount(value: string | bigint) {
-  return formatToken(value, 7).replace(/(\.\d{2}\d*?)0+$/, "$1");
-}
-
 type Props = { code: string } & (
-  | { loan?: never; week?: never }
-  | { loan: LoanView; week?: WeekView | undefined }
+  { loan?: never; week?: never } | { loan: LoanView; week?: WeekView | undefined }
 );
 
 export function EnergyInvoice({ code, loan, week }: Props) {
@@ -26,14 +21,12 @@ export function EnergyInvoice({ code, loan, week }: Props) {
   );
   const recordedDue = week ? BigInt(week.due) : due;
   const energy = formatKwh(wh, 3).replace(/\.?0+$/, "");
-  const date = week && new Date(week.week * 1000).toLocaleDateString(undefined, {
-    month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
-  });
 
   return (
     <div className="energy-invoice">
       <div className="invoice-caption">
-        {week ? `Week of ${date}` : "Example week"} · {invoiceAmount(rate)} {code} per kWh
+        {week ? `Week of ${utcDate(week.week, "short")}` : "Example week"} · {invoiceAmount(rate)}{" "}
+        {code} per kWh
       </div>
       <div className="invoice-flow">
         <div>
@@ -45,20 +38,36 @@ export function EnergyInvoice({ code, loan, week }: Props) {
         </svg>
         <div>
           <small>Operator invoice</small>
-          <strong>{invoiceAmount(recordedDue)} {code}</strong>
+          <strong>
+            {invoiceAmount(recordedDue)} {code}
+          </strong>
         </div>
       </div>
       {week ? (
         <div className="invoice-payment">
-          Operator paid <b>{invoiceAmount(week.paid)} {code}</b> · Outstanding <b>{invoiceAmount(week.outstanding)} {code}</b>
+          Operator paid{" "}
+          <b>
+            {invoiceAmount(week.paid)} {code}
+          </b>{" "}
+          · Outstanding{" "}
+          <b>
+            {invoiceAmount(week.outstanding)} {code}
+          </b>
         </div>
       ) : (
-        <input type="range" min="0" max="100" value={production}
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value={production}
           aria-label="Example weekly solar production"
           aria-valuetext={`${energy} kWh, invoice ${invoiceAmount(recordedDue)} ${code}`}
-          onChange={event => setProduction(Number(event.target.value))} />
+          onChange={(event) => setProduction(Number(event.target.value))}
+        />
       )}
-      {recordedDue < calculated && <div>The invoice is capped at the portion of principal and return still to be billed.</div>}
+      {recordedDue < calculated && (
+        <div>The invoice is capped at the portion of principal and return still to be billed.</div>
+      )}
     </div>
   );
 }

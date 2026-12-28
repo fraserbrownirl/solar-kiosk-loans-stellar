@@ -2,22 +2,31 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { configFromEnv, type LoanMetadataInput, type LoanTerms, type NetworkName, type PublicConfig } from "@solar/shared";
 import {
-  Address,
+  address,
+  configFromEnv,
+  type EnergyDataSource,
+  type LoanMetadataInput,
+  loanTermsScVal,
+  type LoanTerms,
+  type NetworkName,
+  type PublicConfig,
+} from "@solar/shared";
+import {
   BASE_FEE,
   contract,
   Keypair,
   Operation,
   rpc,
   scValToNative,
-  Transaction,
+  type Transaction,
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
 
-import { address, loanTermsScVal, saveLoan, StellarService, u64 } from "../apps/api/src/chain.js";
+import type { StellarService } from "../apps/api/src/chain.js";
 import type { Database } from "../apps/api/src/db.js";
+import { saveLoan } from "../apps/api/src/read-model.js";
 import { saveMetadata } from "../apps/api/src/repository.js";
 
 export interface Evidence {
@@ -27,17 +36,28 @@ export interface Evidence {
   wasmHash?: string;
   sourceCommit?: string;
   transactions: Array<{ step: string; hash: string; explorer: string }>;
-  loans?: Record<string, { vrmSiteId: string; createTx: string; dataSource?: "vrm" | "simulation" }>;
+  /** `metadata` is what the API shows for these loans when it starts with an empty database. */
+  loans?: Record<
+    string,
+    {
+      vrmSiteId: string;
+      createTx: string;
+      dataSource?: EnergyDataSource;
+      metadata?: LoanMetadataInput;
+    }
+  >;
   verification?: {
     loanId: string;
     reportCount: number;
     weekCount: number;
+    principal?: string;
+    returnBps?: number;
     contributions: string[];
     claims: string[];
     totalPaid: string;
     totalClaimed: string;
     verifiedAt: string;
-    dataSource?: "vrm" | "simulation";
+    dataSource?: EnergyDataSource;
   };
 }
 
@@ -69,7 +89,8 @@ export function roleKey(role: string): Keypair {
 
 export function network(): NetworkName {
   const value = process.env.STELLAR_NETWORK ?? "testnet";
-  if (value !== "testnet" && value !== "mainnet") throw new Error("STELLAR_NETWORK must be testnet or mainnet");
+  if (value !== "testnet" && value !== "mainnet")
+    throw new Error("STELLAR_NETWORK must be testnet or mainnet");
   return value;
 }
 
@@ -98,8 +119,17 @@ export function saveEvidence(evidence: Evidence): void {
   writeFileSync(deploymentPath(evidence.network), `${JSON.stringify(evidence, null, 2)}\n`);
 }
 
-export function record(evidence: Evidence, step: string, hash: string, configValue: PublicConfig): void {
-  if (!evidence.transactions.some((transaction) => transaction.step === step && transaction.hash === hash)) {
+export function record(
+  evidence: Evidence,
+  step: string,
+  hash: string,
+  configValue: PublicConfig,
+): void {
+  if (
+    !evidence.transactions.some(
+      (transaction) => transaction.step === step && transaction.hash === hash,
+    )
+  ) {
     evidence.transactions.push({ step, hash, explorer: `${configValue.explorerUrl}/tx/${hash}` });
   }
   saveEvidence(evidence);
@@ -112,10 +142,13 @@ export async function sendPrepared(
 ): Promise<{ hash: string; response: rpc.Api.GetSuccessfulTransactionResponse }> {
   transaction.sign(signer);
   const sent = await server.sendTransaction(transaction);
-  if (sent.status === "ERROR") throw new Error(sent.errorResult?.toXDR("base64") ?? "Transaction rejected");
-  if (sent.status === "TRY_AGAIN_LATER") throw new Error("Network busy; retry the same transaction");
+  if (sent.status === "ERROR")
+    throw new Error(sent.errorResult?.toXDR("base64") ?? "Transaction rejected");
+  if (sent.status === "TRY_AGAIN_LATER")
+    throw new Error("Network busy; retry the same transaction");
   const final = await server.pollTransaction(sent.hash, { attempts: 40 });
-  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`Transaction ${sent.hash} did not succeed`);
+  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS)
+    throw new Error(`Transaction ${sent.hash} did not succeed`);
   return { hash: sent.hash, response: final };
 }
 
@@ -127,10 +160,13 @@ export async function invoke(
 ): Promise<{ hash: string; result: unknown }> {
   const signed = await chain.signedInvocation(signer, method, args);
   const sent = await chain.rpc.sendTransaction(signed.transaction);
-  if (sent.status === "ERROR") throw new Error(sent.errorResult?.toXDR("base64") ?? "Transaction rejected");
-  if (sent.status === "TRY_AGAIN_LATER") throw new Error("Network busy; retry the same transaction");
+  if (sent.status === "ERROR")
+    throw new Error(sent.errorResult?.toXDR("base64") ?? "Transaction rejected");
+  if (sent.status === "TRY_AGAIN_LATER")
+    throw new Error("Network busy; retry the same transaction");
   const final = await chain.rpc.pollTransaction(sent.hash, { attempts: 40 });
-  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`Transaction ${sent.hash} did not succeed`);
+  if (final.status !== rpc.Api.GetTransactionStatus.SUCCESS)
+    throw new Error(`Transaction ${sent.hash} did not succeed`);
   return { hash: sent.hash, result: final.returnValue ? scValToNative(final.returnValue) : null };
 }
 
@@ -141,7 +177,10 @@ export async function uploadWasm(
   wasm: Uint8Array,
 ): Promise<{ hash: string; wasmHash: string }> {
   const account = await server.getAccount(owner.publicKey());
-  const transaction = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: passphrase })
+  const transaction = new TransactionBuilder(account, {
+    fee: BASE_FEE,
+    networkPassphrase: passphrase,
+  })
     .addOperation(Operation.uploadContractWasm({ wasm }))
     .setTimeout(300)
     .build();
@@ -173,40 +212,35 @@ export async function deployContract(
   return { contractId: deployed.options.contractId, hash };
 }
 
-export function metadataFor(siteId: string, name: string): LoanMetadataInput {
-  return {
-    display_name: name,
-    operator_name: "VRM demo operator",
-    town: "Demo Township",
-    country: "Kenya",
-    description: "A solar battery-charging kiosk repaid from verified Victron energy production.",
-    photo_url: "",
-    kit_description: "Solar panels, battery bank, charging points, and Victron charge controller.",
-    vrm_site_id: siteId,
-  };
-}
-
+/** Creates a loan, stores it locally, and records the transaction and metadata as evidence. */
 export async function createSeededLoan(
-  chain: StellarService,
-  db: Database,
-  admin: Keypair,
+  context: { chain: StellarService; db: Database; admin: Keypair; evidence: Evidence },
+  step: (id: string) => string,
   terms: LoanTerms,
   metadata: LoanMetadataInput,
 ): Promise<{ id: string; hash: string }> {
-  const created = await invoke(chain, admin, "create_loan", [address(admin.publicKey()), loanTermsScVal(terms)]);
-  const id = BigInt(created.result as string | number | bigint).toString();
+  const { chain, db, admin, evidence } = context;
+  const created = await invoke(chain, admin, "create_loan", [
+    address(admin.publicKey()),
+    loanTermsScVal(terms),
+  ]);
+  const id = String(created.result);
   const loan = await chain.loan(id);
   await db.transaction(async (client) => {
     await saveLoan(client, loan);
     await saveMetadata(client, id, metadata);
   });
+  evidence.loans ??= {};
+  evidence.loans[id] = {
+    vrmSiteId: metadata.vrm_site_id,
+    createTx: created.hash,
+    dataSource: metadata.data_source ?? "vrm",
+    metadata,
+  };
+  record(evidence, step(id), created.hash, chain.config);
   return { id, hash: created.hash };
 }
 
 export function adminsScVal(addresses: string[]): xdr.ScVal {
-  return xdr.ScVal.scvVec(addresses.map((value) => new Address(value).toScVal()));
-}
-
-export function loanIdArgument(id: string): xdr.ScVal {
-  return u64(id);
+  return xdr.ScVal.scvVec(addresses.map(address));
 }

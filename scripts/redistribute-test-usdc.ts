@@ -10,7 +10,13 @@ const lender3 = roleKey("LENDER_3").publicKey();
 const operator = roleKey("OPERATOR").publicKey();
 const asset = new Asset(selected.token.code, selected.token.issuer);
 const transfers: Array<[string, Array<[string, string]>]> = [
-  ["LENDER_1", [[lender3, "10"], [operator, "9"]]],
+  [
+    "LENDER_1",
+    [
+      [lender3, "10"],
+      [operator, "9"],
+    ],
+  ],
   ["LENDER_2", [[operator, "10"]]],
 ];
 for (const [role, payments] of transfers) {

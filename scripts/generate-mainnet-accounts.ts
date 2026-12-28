@@ -4,7 +4,16 @@ import { Keypair } from "@stellar/stellar-sdk";
 
 const file = ".env.mainnet.local";
 if (existsSync(file)) throw new Error(`${file} already exists; refusing to replace it`);
-const roles = ["OWNER", "ADMIN", "REPORTER", "LENDER_1", "LENDER_2", "LENDER_3", "OPERATOR", "SUPPLIER"];
+const roles = [
+  "OWNER",
+  "ADMIN",
+  "REPORTER",
+  "LENDER_1",
+  "LENDER_2",
+  "LENDER_3",
+  "OPERATOR",
+  "SUPPLIER",
+];
 const accounts = roles.map((role) => ({ role, keypair: Keypair.random() }));
 const lines = [
   "STELLAR_NETWORK=mainnet",

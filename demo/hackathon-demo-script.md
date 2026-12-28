@@ -1,12 +1,12 @@
 # Light Up Africa — hackathon demo script
 
 **Video:** `demo/testnet-demo.mp4`  
-**Duration:** 3 minutes 15 seconds<br>
-**Format:** 1440 × 810, H.264 with burned-in captions. Fraser narrates.
+**Duration:** 3 minutes 50 seconds<br>
+**Format:** 1440 × 810, H.264 with burned-in captions and a synthetic voice-over.
 **Audience:** Stellar Hacks: Full Orbit judges  
 **Source requirements:** [Official hackathon rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules)
 
-The official rules make the demo video optional. This cut prioritizes the scoring criteria: working product, innovation, market fit, and code quality. All product claims are tied to the running app, public repository, or stored Stellar testnet evidence. The animated marketplace map is identified as a simulation; the Victron demo telemetry and loan #6 transactions are real testnet data. Mainnet is described as pending.
+The official rules make the demo video optional. This cut prioritizes the scoring criteria: working product, innovation, market fit, and code quality. All product claims are tied to the running app, public repository, or stored Stellar testnet evidence. The animated marketplace map is identified as a simulation. Loan #11 uses real readings from a public Victron demo system and has real Stellar testnet transactions. The three named kiosks (loans #12–14) are synthetic installations and are labelled as such. Mainnet is described as pending.
 
 ## Scene 1a — Title and proposition
 
@@ -22,7 +22,7 @@ Light Up Africa supports the financing of solar kiosk energy hubs in Africa. It 
 
 The following video from a recent Tether keynote explains Solar Hubs and why they work.
 
-**Video insert:** File: [ardoino-across-africa-first-time.mp4](/Users/fraserbrown/Downloads/ardoino-kiosk-clip/ardoino-across-africa-first-time.mp4). Remove the last second of this clip where it pans out from the video presentation before adding it to our demo video.
+**Video insert (production note, not narration):** File: [ardoino-across-africa-first-time.mp4](/Users/fraserbrown/Downloads/ardoino-kiosk-clip/ardoino-across-africa-first-time.mp4). Remove the last second of this clip where it pans out from the video presentation before adding it to our demo video.
 
 ## Scene 2 — The energy-to-repayment mechanism
 
@@ -32,31 +32,47 @@ The following video from a recent Tether keynote explains Solar Hubs and why the
 
 Crowdfunding works best when supporters can see and connect progress to their funding. Our crowdfunding site not just allows funders anywhere in the world to discover opportunities to support new solar kiosks in Africa, solar output is the transparent repayment signal: it is measurable, and supporters can monitor it day to day to understand the health of the micro-enterprise they supported. The kilowatt-hours measured by a Victron controller determine the daily reports on Stellar and generate the weekly repayment. After the operator pays, each lender’s share becomes available to claim.
 
-## Scene 3 — Follow the money
+## Scene 3 — The kiosks
 
-**Visual:** Scroll through “Follow the money.” Open the fourteen collapsed daily reports, then show funding, supplier disbursement, activation, invoicing, payment, and three claims.
-
-**Narration:**
-
-Here we reconstruct a completed loan for demo purposes. It shows five test USDC of principal, a twenty-five percent fixed return, six point two five USDC paid, and all three lender shares claimed. Every step is linked to its recorded Stellar transaction.
-
-## Scene 4 — Loan page and Victron evidence
-
-**Visual:** Open loan #6. Show the weekly invoice, report provenance, twenty-four-hour chart, weekly totals, and zero outstanding. Open the hypothetical economics disclosure briefly.
+**Visual:** Marketplace, newest loans first. Hold on the three named synthetic kiosks: Mto wa Mbu, Kogelo, and Nakuru, each open for funding with a 10% return and a “Synthetic demo” badge.
 
 **Narration:**
 
-On the loan page, the latest historical Victron report has twenty-four hourly UTC readings and a submission transaction. Weekly invoices use recorded energy, the fixed rate per kilowatt hour, and the contract’s cap. As you can see, loan six is fully repaid with zero outstanding.
+Every kiosk is its own investment. Here are three example sites: Nakuru and Kogelo in Kenya, and Mto wa Mbu in Tanzania. Their energy data is synthetic, and labelled that way. Each asks for five test USDC, and offers lenders a fixed ten percent return.
 
-## Scene 5 — Public Stellar verification
+## Scene 4 — Victron’s data against Stellar’s record
 
-**Visual:** Open the recorded week-close transaction in Stellar Expert. Keep the transaction hash and successful result visible, then show the testnet contract link.
+**Visual:** Open loan #11. Scroll to “Victron’s data against Stellar’s record.” Hold on the two totals, the paired hourly bars, the match badge, and the equipment list.
 
 **Narration:**
 
-This is an actual week-close transaction on Stellar Expert. The public evidence file includes the testnet contract ID and hashes for deployment, contributions, supplier disbursement, daily reports, invoicing, operator payment, and lender claims. Judges can verify the complete lifecycle independently.
+Lenders should not have to take our word for it. This test loan is tied to a real off-grid system that Victron shares publicly. The blue bars are read live from Victron. The gold bars are the report we signed on Stellar. All twenty-four hours match. You can also see the equipment on site, and when it was last online.
 
-## Scene 6 — Architecture and code quality
+## Scene 5 — The same system on Victron’s own site
+
+**Visual:** Victron’s VRM portal, public demo login, site 209689 (“Off-grid”). Show the live dashboard, then step back one day and hold on that day’s solar total, the same figure as Scene 4.
+
+**Narration:**
+
+And here is that same system on Victron’s own website. Anyone can open it, read only, without an account. Live power, battery level, and each day’s solar production, straight from the equipment. If our figures were wrong, lenders would see it here.
+
+## Scene 6 — The signed report on Stellar
+
+**Visual:** Stellar Expert, the daily report transaction for loan #11 shown in Scene 4.
+
+**Narration:**
+
+This is the signed report for that day on Stellar. It cannot be edited afterwards. The contract multiplies the week’s solar by a fixed rate, and that sets the operator’s bill.
+
+## Scene 7 — Follow the money
+
+**Visual:** “Follow the money” for loan #11: summary, claims, then funding, disbursement, invoice, payment, and claim transactions.
+
+**Narration:**
+
+Follow the money, and every step has a transaction. Three lenders put in five test USDC. The operator repaid five point five, the loan plus ten percent, and each lender claimed their share.
+
+## Scene 8 — Architecture and code quality
 
 **Visual:** Three-part architecture card: Soroban/Rust contract, Fastify/PostgreSQL reporter and indexer, React/TypeScript app. Include shared UTC vectors, integer accounting, and three-way token verification.
 
@@ -64,7 +80,7 @@ This is an actual week-close transaction on Stellar Expert. The public evidence 
 
 In terms of architecture, one Soroban Rust contract manages every loan. The TypeScript API indexes events and serializes Victron reporting. Shared UTC test vectors run in Rust and TypeScript.
 
-## Scene 7 — Run it and inspect the status
+## Scene 9 — Run it and inspect the status
 
 **Visual:** Public GitHub README at “How to run.” Show `npm run demo`, test commands, environment variables, and the testnet contract ID. Show the mainnet status as pending.
 
@@ -72,7 +88,7 @@ In terms of architecture, one Soroban Rust contract manages every loan. The Type
 
 Anyone can clone the public repository, configure testnet, and start PostgreSQL, the API, and the web app with one command: npm run demo. The README lists environment variables, every test command, and the contract evidence. Testnet is deployed and verified; mainnet is pending for now.
 
-## Scene 8 — Closing
+## Scene 10 — Closing
 
 **Visual:** Return to the title treatment. Show “Testnet deployed · Full loan lifecycle verified · Open source” and the repository URL.
 

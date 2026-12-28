@@ -4,8 +4,8 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "noEmit": true,
-    "types": ["node"]
+    "types": ["node"],
+    "resolveJsonModule": true
   },
-  "include": ["scripts/**/*.ts", "apps/api/src/**/*.ts", "packages/shared/src/**/*.ts"],
-  "exclude": ["**/*.test.ts"]
+  "include": ["scripts/**/*.ts", "simulation/**/*.ts"]
 }

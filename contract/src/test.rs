@@ -1,9 +1,15 @@
+extern crate std;
+
 use soroban_sdk::{
     testutils::{Address as _, Ledger},
     token, vec, Address, Env, Vec,
 };
 
 use super::*;
+
+mod accounting;
+mod auth;
+mod validation;
 
 const BASE: u64 = 1_760_000_000;
 const PRINCIPAL: i128 = 120_000_000;
@@ -610,6 +616,10 @@ fn shared_time_vectors_match_the_contract_constants() {
     assert_eq!(
         MAX_BACKFILL,
         vectors["constants"]["maxBackfill"].as_u64().unwrap()
+    );
+    assert_eq!(
+        DISBURSE_WINDOW,
+        vectors["constants"]["disburseWindow"].as_u64().unwrap()
     );
     assert_eq!(
         MONDAY_EPOCH,
