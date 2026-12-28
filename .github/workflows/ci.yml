@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typescript:
+    name: TypeScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: solar
+          POSTGRES_PASSWORD: solar
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U solar" --health-interval 2s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://solar:solar@localhost:5432/solar
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:coverage
+      - run: npm run build
+      # The API holds the reporter key, so it must have no known vulnerability.
+      # SECURITY.md covers those in optional wallets of the web app.
+      - run: npm audit --omit=dev -w @solar/api
+
+  contract:
+    name: Contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2.9.3
+      - run: cargo fmt --all --check
+      - run: npm run contract:lint
+      - run: npm run contract:test
+      - uses: stellar/stellar-cli@v30.1.0
+      - name: Rebuild the deployed contract
+        run: npm run contract:verify
+
+  demo:
+    name: One-command demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      # Reads the public testnet contract, exactly as `npm run demo` does.
+      - run: docker compose up --build --detach --wait
+      - name: The web app shows every deployed loan
+        run: |
+          curl --fail --silent http://localhost:5173/loans/6 | grep '<div id="root">'
+          curl --fail --silent http://localhost:5173/api/loans > loans.json
+          jq --exit-status --slurpfile evidence deployments/testnet.json '
+            map({key: .id, value: .display_name}) | from_entries as $served
+            | $evidence[0].loans | to_entries
+            | all(.value.metadata.display_name == $served[.key])' loans.json
+      - if: failure()
+        run: docker compose logs

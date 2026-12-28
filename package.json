@@ -16,6 +16,7 @@
     "build:shared": "npm run build -w @solar/shared",
     "dev": "npm run build:shared && concurrently \"npm run dev -w @solar/api\" \"npm run dev -w @solar/web\"",
     "test": "npm run build:shared && npm run test -w @solar/shared && npm run test -w @solar/api && npm run test -w @solar/web",
+    "test:coverage": "npm run build:shared && npm run test:coverage --workspaces",
     "typecheck": "npm run build:shared && npm run typecheck -w @solar/shared && npm run typecheck -w @solar/api && npm run typecheck -w @solar/web && npm run typecheck:scripts",
     "typecheck:scripts": "tsc -p tsconfig.json",
     "lint": "eslint . --max-warnings 0",
@@ -24,6 +25,7 @@
     "contract:build": "stellar contract build",
     "contract:test": "cargo test",
     "contract:lint": "cargo clippy --all-targets -- -D warnings",
+    "contract:verify": "bash scripts/verify-contract.sh",
     "deploy": "tsx scripts/deploy.ts",
     "accounts:setup": "tsx scripts/setup-test-accounts.ts",
     "seed": "tsx scripts/seed.ts",
@@ -50,5 +52,10 @@
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.77.0"
+  },
+  "overrides": {
+    "axios": "^1.23.0",
+    "es-toolkit": "^1.54.0",
+    "semver": "^7.8.6"
   }
 }
