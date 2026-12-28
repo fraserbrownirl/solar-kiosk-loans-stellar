@@ -1,12 +1,12 @@
 # Light Up Africa — hackathon demo script
 
 **Video:** `demo/testnet-demo.mp4`  
-**Duration:** 3 minutes 50 seconds<br>
+**Duration:** 4 minutes 17 seconds<br>
 **Format:** 1440 × 810, H.264 with burned-in captions and a synthetic voice-over.
 **Audience:** Stellar Hacks: Full Orbit judges  
 **Source requirements:** [Official hackathon rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules)
 
-The official rules make the demo video optional. This cut prioritizes the scoring criteria: working product, innovation, market fit, and code quality. All product claims are tied to the running app, public repository, or stored Stellar testnet evidence. The animated marketplace map is identified as a simulation. Loan #11 uses real readings from a public Victron demo system and has real Stellar testnet transactions. The three named kiosks (loans #12–14) are synthetic installations and are labelled as such. Mainnet is described as pending.
+The official rules make the demo video optional. This cut prioritizes the scoring criteria: working product, innovation, market fit, and code quality. All product claims are tied to the running app, public repository, or stored Stellar testnet evidence. The animated marketplace map is identified as a simulation. Loan #11 uses real readings from a public Victron demo system and has real Stellar testnet transactions. The three named kiosks (loans #12–14) are synthetic installations in real places and are labelled as such. Mainnet is described as pending.
 
 ## Scene 1a — Title and proposition
 
@@ -22,7 +22,7 @@ Light Up Africa supports the financing of solar kiosk energy hubs in Africa. It 
 
 The following video from a recent Tether keynote explains Solar Hubs and why they work.
 
-**Video insert (production note, not narration):** File: [ardoino-across-africa-first-time.mp4](/Users/fraserbrown/Downloads/ardoino-kiosk-clip/ardoino-across-africa-first-time.mp4). Remove the last second of this clip where it pans out from the video presentation before adding it to our demo video.
+**Video insert (production note, not narration):** A 24-second excerpt of Paolo Ardoino’s Plan ₿ Forum 2026 keynote, with its original sound. The clip is not stored in this repository.
 
 ## Scene 2 — The energy-to-repayment mechanism
 
@@ -39,6 +39,22 @@ Crowdfunding works best when supporters can see and connect progress to their fu
 **Narration:**
 
 Every kiosk is its own investment. Here are three example sites: Nakuru and Kogelo in Kenya, and Mto wa Mbu in Tanzania. Their energy data is synthetic, and labelled that way. Each asks for five test USDC, and offers lenders a fixed ten percent return.
+
+## Scene 3b — See the village
+
+**Visual:** Loan #14, Mto wa Mbu. Click “See Mto wa Mbu on Google Maps” at the top of the page and hold on the satellite view with its pin.
+
+**Narration:**
+
+Lenders can also see where their money goes. Each of these kiosks links to Google Maps, with a pin in the village. This is Mto wa Mbu, seen from above. The kiosk is simulated, but the village is real.
+
+## Scene 3c — The kiosk’s shared Victron dashboard
+
+**Visual:** The public VRM share link for Mto wa Mbu, opened without a login. Step back one day and scroll to the hourly solar chart.
+
+**Narration:**
+
+Its Victron dashboard opens just as easily, with no login. Here is the solar production it recorded yesterday, hour by hour.
 
 ## Scene 4 — Victron’s data against Stellar’s record
 
@@ -62,7 +78,7 @@ And here is that same system on Victron’s own website. Anyone can open it, rea
 
 **Narration:**
 
-This is the signed report for that day on Stellar. It cannot be edited afterwards. The contract multiplies the week’s solar by a fixed rate, and that sets the operator’s bill.
+This is the signed report for that day on Stellar. Once a week is invoiced, its reports are final. The contract multiplies the week’s solar by a fixed rate, and that sets the operator’s bill.
 
 ## Scene 7 — Follow the money
 
@@ -82,11 +98,11 @@ In terms of architecture, one Soroban Rust contract manages every loan. The Type
 
 ## Scene 9 — Run it and inspect the status
 
-**Visual:** Public GitHub README at “How to run.” Show `npm run demo`, test commands, environment variables, and the testnet contract ID. Show the mainnet status as pending.
+**Visual:** Top of the public GitHub README with its one-command start, then the test commands, then the implementation status with mainnet shown as pending.
 
 **Narration:**
 
-Anyone can clone the public repository, configure testnet, and start PostgreSQL, the API, and the web app with one command: npm run demo. The README lists environment variables, every test command, and the contract evidence. Testnet is deployed and verified; mainnet is pending for now.
+Anyone can clone the public repository and start PostgreSQL, the API, and the web app with one command: docker compose up. It needs no keys, and no setup. The README lists every test command, and the contract evidence. Testnet is deployed and verified; mainnet is pending for now.
 
 ## Scene 10 — Closing
 

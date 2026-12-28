@@ -12,3 +12,6 @@ test_snapshots/
 deployments/*.local.json
 playwright-report/
 test-results/
+
+# Working files of the demo video
+demo/.build/

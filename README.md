@@ -1,6 +1,6 @@
 # Light Up Africa — Solar kiosk loans on Stellar
 
-[![CI](https://github.com/fraserbrownirl/solar-kiosk-loans-stellar/actions/workflows/ci.yml/badge.svg)](https://github.com/fraserbrownirl/solar-kiosk-loans-stellar/actions/workflows/ci.yml)
+[![CI](https://github.com/fraserbrownirl/solar-kiosk-loans-stellar/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fraserbrownirl/solar-kiosk-loans-stellar/actions/workflows/ci.yml)
 
 Light Up Africa lets lenders fund solar battery-charging kiosks. An operator repays the principal plus a fixed return at a fixed token rate per kWh reported by the kiosk’s Victron charge controller. Hourly VRM readings become daily Soroban reports, weekly invoices, proportional lender repayments, and publicly verifiable Stellar events.
 
@@ -40,7 +40,7 @@ The testnet 5 USDC lifecycle succeeded on loan `#6`: `62,500,000` base units pai
 
 **Known issue in older loans:** loans `#1`–`#10` were created before the default return changed from 25% to 10%. Reports signed for loans on real Victron sites before `#11` also counted energy from the battery and grid as solar, so they over-state production. The reporter now counts only solar flows (`Pc + Pb + Pg`), and the loan page flags the older reports. A report is final once its week is invoiced, so those figures stay on testnet.
 
-[Watch the 230-second narrated testnet demo](demo/testnet-demo.mp4) and [read or edit its script](demo/hackathon-demo-script.md). The video covers the energy-to-repayment mechanism, the three synthetic kiosks, loan #11’s Victron readings beside its Stellar report, the same system on Victron’s own site, public Stellar evidence, architecture, and the one-command demo. No mainnet deployment is claimed yet.
+[Watch the narrated testnet demo (4 min 17 s)](demo/testnet-demo.mp4) and [read or edit its script](demo/hackathon-demo-script.md). The video covers the energy-to-repayment mechanism, the three synthetic kiosks with their villages on Google Maps and their shared Victron dashboards, loan #11’s Victron readings beside its Stellar report, the same system on Victron’s own site, public Stellar evidence, architecture, and the one-command demo. No mainnet deployment is claimed yet.
 
 ## Architecture
 
