@@ -1,13 +1,15 @@
-import { formatKwh, type LoanView, type ReportView, type VictronComparison } from "@solar/shared";
+import {
+  formatKwh,
+  isVictronDemoSite,
+  type LoanView,
+  type ReportView,
+  type VictronComparison,
+  victronDashboardUrl,
+} from "@solar/shared";
 import { useEffect, useState } from "react";
 
 import { api } from "./api.js";
 import "./victron-proof.css";
-
-// Read-only links from Share in the VRM portal. Add one here when an operator shares their system.
-const sharedDashboards: Record<string, string> = {};
-// Victron opens these systems to everyone through "Try our free demo" on its login page.
-const publicDemoSites = new Set(["209689", "219742", "374891"]);
 
 // Earlier reports counted battery and grid energy as solar. They are permanent on Stellar.
 const SOLAR_ONLY_SINCE = Date.UTC(2026, 11, 28, 10) / 1000;
@@ -58,15 +60,13 @@ export function VictronProof({
     year: "numeric",
     timeZone: "UTC",
   });
-  const dashboard =
-    sharedDashboards[siteId] ??
-    (publicDemoSites.has(siteId)
-      ? `https://vrm.victronenergy.com/installation/${siteId}/dashboard`
-      : "");
+  const dashboard = victronDashboardUrl(siteId);
   const matching = comparison
     ? comparison.readings.filter((reading, hour) => reading === report.readings[hour]).length
     : 0;
   const matches = matching === 24;
+  const recordedTotal = BigInt(report.wh_total);
+  const liveTotal = sum(comparison?.readings ?? []);
   const max = Math.max(1, ...report.readings, ...(comparison?.readings ?? []));
 
   return (
@@ -85,9 +85,7 @@ export function VictronProof({
       {!comparison && !unavailable && <p className="muted">Reading Victron site {siteId}…</p>}
       {unavailable && (
         <p className="muted">
-          {loan.data_source === "simulation"
-            ? "This is a synthetic kiosk, so its Victron system isn’t open to the public. The signed reports are still on Stellar."
-            : "Victron’s data isn’t available right now. The signed reports are still on Stellar."}
+          Victron’s data isn’t available right now. The signed reports are still on Stellar.
         </p>
       )}
       {comparison && (
@@ -95,7 +93,7 @@ export function VictronProof({
           <div className="proof-totals">
             <div className="proof-victron">
               <small>Victron shows · site {siteId}</small>
-              <strong>{formatKwh(sum(comparison.readings), 2)} kWh</strong>
+              <strong>{formatKwh(liveTotal, 2)} kWh</strong>
               <span>Solar on {date}, read live from Victron</span>
             </div>
             <b aria-hidden="true" className={matches ? "" : "is-different"}>
@@ -107,7 +105,14 @@ export function VictronProof({
               <span>Signed report for the same day</span>
             </div>
           </div>
-          {!matches && report.submitted_at < SOLAR_ONLY_SINCE && (
+          {liveTotal > recordedTotal && (
+            <p className="proof-note">
+              Victron now shows more solar for this day than was signed. That happens when a system
+              sends more data after its report. Reports on Stellar can’t be edited, so the
+              difference stays visible here.
+            </p>
+          )}
+          {liveTotal < recordedTotal && report.submitted_at < SOLAR_ONLY_SINCE && (
             <p className="proof-note">
               This report was signed before we fixed our reader, which counted battery and grid
               energy as solar. Reports on Stellar can’t be edited, so the difference stays visible
@@ -194,7 +199,7 @@ export function VictronProof({
           </a>
         )}
       </div>
-      {dashboard && publicDemoSites.has(siteId) && (
+      {dashboard && isVictronDemoSite(siteId) && (
         <p className="proof-hint">
           If Victron asks you to log in, choose “Try our free demo”, then open this link again. No
           account needed.

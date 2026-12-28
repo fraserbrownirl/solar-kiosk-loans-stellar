@@ -128,7 +128,7 @@ export function LoanCard({ loan, tokenCode }: { loan: LoanView; tokenCode: strin
           rel="noreferrer"
           aria-label={`Open ${loanName(loan)} in Google Maps satellite view`}
         >
-          Satellite location ↗
+          Google Maps ↗
         </a>
       )}
     </article>

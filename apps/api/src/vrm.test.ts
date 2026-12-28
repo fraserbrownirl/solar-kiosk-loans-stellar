@@ -220,6 +220,59 @@ describe("VRM client", () => {
     ]);
   });
 
+  it("reads a shared system through its public link, and its location through the account", async () => {
+    const requests: Array<[path: string, authorization: string | undefined]> = [];
+    const client = new VrmClient({
+      mode: "production",
+      accessToken: "secret",
+      baseUrl: "https://vrm.test",
+      fetchImpl: (input, init) => {
+        const path = (input as string).replace("https://vrm.test", "").split("?")[0]!;
+        const headers = init?.headers as Record<string, string>;
+        requests.push([path, headers["x-authorization"]]);
+        if (path !== "/auth/verifyshare") return Promise.resolve(json({}));
+        expect(JSON.parse(init?.body as string)).toEqual({ idSite: 1089342, token: "eeaab52f" });
+        return Promise.resolve(json({ token: "shared" }));
+      },
+    });
+    await client.solarDay("1089342", DAY);
+    await client.devices("1089342");
+    await client.location("1089342");
+    await client.solarDay("42", DAY);
+    expect(requests).toEqual([
+      ["/auth/verifyshare", undefined],
+      ["/installations/1089342/stats", "Bearer shared"],
+      ["/installations/1089342/system-overview", "Bearer shared"],
+      ["/installations/1089342/widgets/GPS", "Token secret"],
+      ["/installations/42/stats", "Token secret"],
+    ]);
+  });
+
+  it.each([
+    ["a fix", -0.14653, 34.12924, 1, { latitude: -0.14653, longitude: 34.12924 }],
+    ["no fix", 0, 0, 1, null],
+    ["an invalid value", -0.14653, 34.12924, 0, null],
+    ["no value", null, null, 1, null],
+  ])("reads the location of a system with %s", async (_, lt, lg, isValid, expected) => {
+    const { client } = demoClient((path) =>
+      path === "/auth/loginAsDemo"
+        ? json({ token: "opaque" })
+        : json({
+            records: {
+              data: {
+                attributes: {
+                  4: { code: "lt", valueFloat: lt, isValid },
+                  5: { code: "lg", valueFloat: lg, isValid },
+                  hasOldData: false,
+                  secondsAgo: { value: null },
+                },
+              },
+            },
+          }),
+    );
+    expect(await client.location("1")).toEqual(expected);
+  });
+
   it("requires a token in production", () => {
     expect(() => new VrmClient({ mode: "production" })).toThrow("VRM_ACCESS_TOKEN");
   });
@@ -249,6 +302,20 @@ describe("live Victron demo API", () => {
       console.info(
         `[live-vrm] site 209689: ${points.length} points, 24 hourly readings, ${report.whTotal} Wh`,
       );
+      expect(await client.location("209689")).toEqual({ latitude: -25.7503, longitude: 151.265 });
+    },
+    30_000,
+  );
+
+  // Our kiosks are not in the demo account, so this passes only through their public share links.
+  it.skipIf(process.env.LIVE_VRM_TEST !== "1").each(["1089340", "1089341", "1089342"])(
+    "reads shared kiosk %s without an account",
+    async (siteId) => {
+      const client = new VrmClient({ mode: "demo" });
+      const day = Date.UTC(2026, 11, 26) / 1000;
+      const readings = await client.solarDay(siteId, day);
+      expect(readings.reduce((total, reading) => total + reading, 0)).toBeGreaterThan(0);
+      expect(await client.devices(siteId)).not.toEqual([]);
     },
     30_000,
   );

@@ -17,6 +17,7 @@ import { loanName, loanPlace } from "../../format.js";
 import { useAction, useNow, useRefresh } from "../../hooks.js";
 import { VictronProof } from "../../VictronProof.js";
 import { FundPanel } from "./FundPanel.js";
+import { KioskLinks } from "./KioskLinks.js";
 import { LoanTerms, MonthlyEconomics, VerificationNote } from "./LoanDetails.js";
 import { ProductionPanel } from "./ProductionPanel.js";
 import { RefundPanel } from "./RefundPanel.js";
@@ -58,6 +59,7 @@ export function LoanPage() {
           <p className="muted">
             {loan.description || "Solar battery charging with metered, energy-based repayments."}
           </p>
+          <KioskLinks loan={loan} />
         </div>
         <span className="loan-badges">
           <PhaseBadge phase={loan.phase} />

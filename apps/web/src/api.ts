@@ -7,6 +7,7 @@ import type {
   ReporterStatus,
   ReportView,
   VictronComparison,
+  VrmSiteCheck,
   WeekView,
 } from "@solar/shared";
 
@@ -40,7 +41,7 @@ export const api = {
 
   reporter: (token: string) => request<ReporterStatus>("/admin/reporter", authorized(token)),
   checkVrm: (token: string, siteId: string) =>
-    request<{ accessible: boolean }>(`/admin/vrm/${encodeURIComponent(siteId)}`, authorized(token)),
+    request<VrmSiteCheck>(`/admin/vrm/${encodeURIComponent(siteId)}`, authorized(token)),
   saveMetadata: (token: string, id: string, metadata: LoanMetadataInput) =>
     request<LoanView>(`/admin/loans/${id}/metadata`, { ...authorized(token), ...post(metadata) }),
   queueReport: (token: string, id: string, day: number) =>

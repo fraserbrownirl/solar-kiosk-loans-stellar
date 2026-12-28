@@ -1,4 +1,10 @@
-import { assertUtcMidnight, type Loan, type LoanMetadataInput, weekStart } from "@solar/shared";
+import {
+  assertUtcMidnight,
+  type Loan,
+  type LoanMetadataInput,
+  type VrmSiteCheck,
+  weekStart,
+} from "@solar/shared";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
 import type { AppOptions } from "../app.js";
@@ -75,8 +81,14 @@ export function registerAdminRoutes(app: FastifyInstance, options: AppOptions): 
     "/admin/vrm/:siteId",
     { schema: routes.checkVrm, preHandler },
     async (request) => {
-      await requireReadableSite(request.params.siteId);
-      return { accessible: true };
+      const { siteId } = request.params;
+      await requireReadableSite(siteId);
+      const location = await vrm.location(siteId).catch((error: unknown) => {
+        // The location is a convenience; a loan can be created without it.
+        request.log.warn({ error }, "VRM location unavailable");
+        return null;
+      });
+      return { accessible: true, location } satisfies VrmSiteCheck;
     },
   );
 

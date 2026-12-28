@@ -72,9 +72,13 @@ The contract is the source of truth for time: day `86400`, week `604800`, grace 
 
 ## What a lender can check
 
-Every loan page with an open Victron site has a **Victron’s data against Stellar’s record** panel. For the latest reported day it fetches the 24 hourly solar readings from VRM, shows them beside the 24 readings signed on Stellar, and says whether they match. It also lists the equipment on site and links to the system’s Victron dashboard and to the Stellar transaction.
+**Where the kiosk is.** Loans with coordinates have a **Google Maps** link on the marketplace card and at the top of the loan page. It opens a satellite view with a pin on the kiosk and the village around it. Victron stores an installation’s location, so **Check VRM access** on the admin page fills the coordinates in from there. The admin can check the pin, or clear the fields if the operator doesn’t want the location public. For the synthetic kiosks the places are real and the kiosks are not.
 
-To open the real demo system on Victron’s own site, go to <https://vrm.victronenergy.com/login>, choose **Try our free demo**, then open <https://vrm.victronenergy.com/installation/209689/dashboard>. No account is needed.
+**What the kiosk is producing.** Every loan page with an open Victron site has a **Victron’s data against Stellar’s record** panel. For the latest reported day it fetches the 24 hourly solar readings from VRM, shows them beside the 24 readings signed on Stellar, and says whether they match. It also lists the equipment on site and links to the system’s Victron dashboard and to the Stellar transaction.
+
+**The system on Victron’s own site.** The three synthetic kiosks are shared publicly, so these open without a login: [Nakuru](https://vrm.victronenergy.com/installation/1089342/share/eeaab52f), [Kogelo](https://vrm.victronenergy.com/installation/1089340/share/0223d35e) and [Mto wa Mbu](https://vrm.victronenergy.com/installation/1089341/share/65344d92). The comparison panel reads them through the same links, so it sees what a lender sees. To add another shared system, put its share token in [`packages/shared/src/victron.ts`](packages/shared/src/victron.ts).
+
+To open the real demo system, go to <https://vrm.victronenergy.com/login>, choose **Try our free demo**, then open <https://vrm.victronenergy.com/installation/209689/dashboard>. No account is needed.
 
 ## Synthetic multi-kiosk VRM demo
 

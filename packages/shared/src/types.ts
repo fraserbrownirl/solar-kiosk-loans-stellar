@@ -105,6 +105,13 @@ export interface VictronComparison {
   devices: Array<{ type: string; product: string; lastSeen: number | null }>;
 }
 
+/** What the platform can read from a VRM installation, checked before a loan is created. */
+export interface VrmSiteCheck {
+  accessible: boolean;
+  /** Null when the installation has no location, or the owner hides it from the platform. */
+  location: { latitude: number; longitude: number } | null;
+}
+
 export interface WeekView {
   id: string;
   week: number;

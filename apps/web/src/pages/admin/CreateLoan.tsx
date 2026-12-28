@@ -5,6 +5,7 @@ import { api } from "../../api.js";
 import { ErrorMessage } from "../../components.js";
 import { useDeployment } from "../../context.js";
 import { useAction } from "../../hooks.js";
+import { satelliteMapUrl } from "../../geo.js";
 import { friendlyError } from "../../stellar.js";
 import { Field } from "./Field.js";
 import { EMPTY_LOAN_FORM, type LoanForm, loanMetadata, loanTerms } from "./loan-form.js";
@@ -20,6 +21,13 @@ export function CreateLoan() {
     value: form[key],
     onChange: (value: string) => setForm((current) => ({ ...current, [key]: value })),
   });
+  // Coordinates belong to one installation, so they must not outlive a change of site.
+  const setSite = (vrm_site_id: string) =>
+    setForm((current) => ({ ...current, vrm_site_id, latitude: "", longitude: "" }));
+  const mapUrl =
+    form.latitude && form.longitude
+      ? satelliteMapUrl(Number(form.latitude), Number(form.longitude))
+      : null;
   const saveDetails = async (id: string) => {
     await api.saveMetadata(adminToken, id, loanMetadata(form));
     setUnsavedLoan("");
@@ -58,8 +66,19 @@ export function CreateLoan() {
     });
   const checkVrm = () =>
     action.run("vrm", async () => {
-      await api.checkVrm(adminToken, form.vrm_site_id);
-      return `VRM site ${form.vrm_site_id} is accessible`;
+      const { location } = await api.checkVrm(adminToken, form.vrm_site_id);
+      if (!location) {
+        return `VRM site ${form.vrm_site_id} is accessible. Victron has no location for it.`;
+      }
+      setForm((current) => ({
+        ...current,
+        latitude: String(location.latitude),
+        longitude: String(location.longitude),
+      }));
+      return (
+        `VRM site ${form.vrm_site_id} is accessible. Its location was filled in from Victron. ` +
+        "Clear it if the operator does not want lenders to see it."
+      );
     });
 
   return (
@@ -88,12 +107,20 @@ export function CreateLoan() {
           <Field label="Display name" {...field("display_name")} />
           <div className="form-grid">
             <Field label="Operator name" {...field("operator_name")} />
-            <Field label="VRM site ID" {...field("vrm_site_id")} />
+            <Field label="VRM site ID" value={form.vrm_site_id} onChange={setSite} />
             <Field label="Town" {...field("town")} />
             <Field label="Country" {...field("country")} />
             <Field label="Latitude (optional)" decimal {...field("latitude")} />
             <Field label="Longitude (optional)" decimal {...field("longitude")} />
           </div>
+          <p className="muted">
+            Lenders see these coordinates as a Google Maps link.{" "}
+            {mapUrl && (
+              <a className="tx-link" href={mapUrl} target="_blank" rel="noreferrer">
+                Check the pin ↗
+              </a>
+            )}
+          </p>
           <div className="field">
             <label htmlFor="data-source">Energy data</label>
             <select

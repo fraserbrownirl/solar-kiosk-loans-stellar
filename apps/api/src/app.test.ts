@@ -1,4 +1,10 @@
-import { DAY_SECONDS, type Loan, type LoanMetadataInput, WEEK_SECONDS } from "@solar/shared";
+import {
+  DAY_SECONDS,
+  type Loan,
+  type LoanMetadataInput,
+  type VrmSiteCheck,
+  WEEK_SECONDS,
+} from "@solar/shared";
 import { Keypair } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -47,6 +53,7 @@ describeWithDatabase("API", (db) => {
     overallStats: vi.fn(() => Promise.resolve({})),
     energy: vi.fn(() => Promise.resolve([{ timestamp: MONDAY, wh: "100" }])),
     solarDay: vi.fn(() => Promise.resolve(Array<number>(24).fill(1))),
+    location: vi.fn(() => Promise.resolve({ latitude: -0.3, longitude: 36.08 })),
     devices: () => Promise.resolve([{ type: "Gateway", product: "Cerbo GX", lastSeen: null }]),
     dailyReport: vi.fn(() =>
       Promise.resolve({
@@ -296,9 +303,17 @@ describeWithDatabase("API", (db) => {
       expect(check.statusCode).toBe(502);
       expect(check.json<{ error: string }>().error).toContain("HTTP 403");
       vrm.overallStats.mockResolvedValue({});
-      expect((await app.inject({ url: "/admin/vrm/42", headers: token() })).json()).toEqual({
+    });
+
+    it("reports where a VRM installation is, when Victron knows", async () => {
+      const check = async () =>
+        (await app.inject({ url: "/admin/vrm/42", headers: token() })).json<VrmSiteCheck>();
+      expect(await check()).toEqual({
         accessible: true,
+        location: { latitude: -0.3, longitude: 36.08 },
       });
+      vrm.location.mockRejectedValueOnce(new Error("VRM location failed with HTTP 500"));
+      expect(await check()).toEqual({ accessible: true, location: null });
     });
 
     it("queues one day's report", async () => {

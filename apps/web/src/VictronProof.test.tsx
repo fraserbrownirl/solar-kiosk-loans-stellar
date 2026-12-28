@@ -57,8 +57,33 @@ it("says plainly when Victron and Stellar disagree", async () => {
 
 it("never claims a match, or offers a dead link, for a system that is not public", async () => {
   vi.spyOn(api, "victron").mockRejectedValue(new Error("not open"));
-  show({ ...loan, vrm_site_id: "1089341", data_source: "simulation" });
-  expect(await screen.findByText(/synthetic kiosk/)).toBeInTheDocument();
+  show({ ...loan, vrm_site_id: "42" });
+  expect(await screen.findByText(/isn’t available right now/)).toBeInTheDocument();
   expect(screen.queryByText(/hours match/)).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /Victron dashboard/ })).not.toBeInTheDocument();
+});
+
+it("opens a shared kiosk's dashboard even when its data cannot be read", async () => {
+  vi.spyOn(api, "victron").mockRejectedValue(new Error("offline"));
+  show({ ...loan, vrm_site_id: "1089341", data_source: "simulation" });
+  await screen.findByText(/isn’t available right now/);
+  expect(screen.getByRole("link", { name: /Victron dashboard/ })).toHaveAttribute(
+    "href",
+    "https://vrm.victronenergy.com/installation/1089341/share/65344d92",
+  );
+});
+
+it.each([
+  ["more", 600, /more solar for this day than was signed/],
+  ["less", 400, /counted battery and grid/],
+])("explains why Victron shows %s than was signed", async (_, noon, reason) => {
+  vi.spyOn(api, "victron").mockResolvedValue({
+    siteId: "209689",
+    day: report.day,
+    readings: readings.map((reading, hour) => (hour === 12 ? noon : reading)),
+    devices,
+  });
+  show();
+  expect(await screen.findByText(reason)).toBeInTheDocument();
+  expect(document.querySelectorAll(".proof-note")).toHaveLength(1);
 });

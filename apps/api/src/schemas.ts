@@ -3,7 +3,7 @@ import { PHASES } from "@solar/shared";
 /**
  * JSON schemas for the REST API. Fastify validates requests with them, serialises responses with
  * them, and publishes them at /docs. Response fields missing here are dropped, which
- * schemas.test.ts guards against.
+ * app.test.ts guards against.
  */
 
 const amount = { type: "string", description: "Token base units (7 decimals)" };
@@ -148,6 +148,10 @@ export const sharedSchemas = [
       items: object({ type: text, product: text, lastSeen: nullable(time) }),
     },
   }),
+  named("VrmSiteCheck", {
+    accessible: { type: "boolean" },
+    location: nullable(object({ latitude: { type: "number" }, longitude: { type: "number" } })),
+  }),
   named("ReporterStatus", reporterStatus),
 ];
 
@@ -283,9 +287,9 @@ export const routes = {
   },
   checkVrm: {
     ...admin,
-    summary: "Check that the platform can read a VRM installation",
+    summary: "Check that the platform can read a VRM installation, and where it is",
     params: object({ siteId: loanMetadata.properties.vrm_site_id! }),
-    response: responses(object({ accessible: { type: "boolean" } }), [...adminErrors, 502]),
+    response: responses(ref("VrmSiteCheck"), [...adminErrors, 502]),
   },
   reporter: {
     ...admin,

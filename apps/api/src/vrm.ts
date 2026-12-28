@@ -1,4 +1,4 @@
-import { DAY_SECONDS } from "@solar/shared";
+import { DAY_SECONDS, victronShareToken, type VrmSiteCheck } from "@solar/shared";
 
 type VrmSeries = Array<[number, number]>;
 
@@ -117,7 +117,7 @@ export class VrmClient {
   private readonly productionToken: string | null;
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => number;
-  private demoToken: { value: string; expiresAt: number } | null = null;
+  private readonly sessions = new Map<string, { token: string; expiresAt: number }>();
   private readonly energyCache = new Map<string, { expiresAt: number; value: unknown }>();
 
   constructor(options: VrmClientOptions) {
@@ -133,13 +133,31 @@ export class VrmClient {
 
   private async authorization(): Promise<string> {
     if (this.productionToken) return `Token ${this.productionToken}`;
-    if (this.demoToken && this.now() < this.demoToken.expiresAt - 60_000) {
-      return `Bearer ${this.demoToken.value}`;
-    }
-    const response = await this.fetchImpl(`${this.baseUrl}/auth/loginAsDemo`);
-    if (!response.ok) throw new Error(`VRM demo login failed with HTTP ${response.status}`);
+    return this.session("demo", "/auth/loginAsDemo");
+  }
+
+  /** Reads a shared system exactly as a lender who opens its share link does. */
+  private async publicAuthorization(siteId: string): Promise<string> {
+    const token = victronShareToken(siteId);
+    if (!token) return this.authorization();
+    return this.session(`share ${siteId}`, "/auth/verifyshare", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ idSite: Number(siteId), token }),
+    });
+  }
+
+  /** Signs in, or reuses the last sign-in until a minute before it expires. */
+  private async session(name: string, path: string, init: RequestInit = {}): Promise<string> {
+    const active = this.sessions.get(name);
+    if (active && this.now() < active.expiresAt - 60_000) return `Bearer ${active.token}`;
+    const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+      ...init,
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!response.ok) throw new Error(`VRM ${name} login failed with HTTP ${response.status}`);
     const body = (await response.json()) as { token?: string };
-    if (!body.token) throw new Error("VRM demo login returned no token");
+    if (!body.token) throw new Error(`VRM ${name} login returned no token`);
     let expiresAt = this.now() + 3_600_000;
     try {
       const encoded = body.token.split(".")[1];
@@ -152,18 +170,23 @@ export class VrmClient {
     } catch {
       expiresAt = this.now() + 3_600_000;
     }
-    this.demoToken = { value: body.token, expiresAt };
+    this.sessions.set(name, { token: body.token, expiresAt });
     return `Bearer ${body.token}`;
   }
 
-  private async request(path: string): Promise<Response> {
+  private async request(path: string, authorization?: string): Promise<Response> {
     return this.fetchImpl(`${this.baseUrl}${path}`, {
-      headers: { "x-authorization": await this.authorization() },
+      headers: { "x-authorization": authorization ?? (await this.authorization()) },
       signal: AbortSignal.timeout(30_000),
     });
   }
 
-  async hourlyStats(siteId: string, start: number, end: number): Promise<VrmStatsResponse | null> {
+  async hourlyStats(
+    siteId: string,
+    start: number,
+    end: number,
+    authorization?: string,
+  ): Promise<VrmStatsResponse | null> {
     const query = new URLSearchParams({
       type: "kwh",
       interval: "hours",
@@ -172,6 +195,7 @@ export class VrmClient {
     });
     const response = await this.request(
       `/installations/${encodeURIComponent(siteId)}/stats?${query.toString()}`,
+      authorization,
     );
     if (response.status === 204) return null;
     if (!response.ok) throw new Error(`VRM hourly stats failed with HTTP ${response.status}`);
@@ -185,9 +209,13 @@ export class VrmClient {
     return parseDailyVrmResponse(await this.hourlyStats(siteId, day, ledgerTime), day);
   }
 
-  /** The same figures a report for this day would contain. */
+  /** The same figures a report for this day would contain, as the public sees them. */
   async solarDay(siteId: string, day: number): Promise<number[]> {
-    return hourlySolar(await this.hourlyStats(siteId, day, day + DAY_SECONDS - 1), day);
+    const authorization = await this.publicAuthorization(siteId);
+    return hourlySolar(
+      await this.hourlyStats(siteId, day, day + DAY_SECONDS - 1, authorization),
+      day,
+    );
   }
 
   async overallStats(siteId: string): Promise<Record<string, unknown>> {
@@ -198,9 +226,33 @@ export class VrmClient {
     return (await response.json()) as Record<string, unknown>;
   }
 
+  /** Where the installation is, from its GPS or the position set in VRM. */
+  async location(siteId: string): Promise<VrmSiteCheck["location"]> {
+    const response = await this.request(`/installations/${encodeURIComponent(siteId)}/widgets/GPS`);
+    if (response.status === 204) return null;
+    if (!response.ok) throw new Error(`VRM location failed with HTTP ${response.status}`);
+    const body = (await response.json()) as {
+      records?: { data?: { attributes?: Record<string, unknown> } };
+    };
+    const attributes = Object.values(body.records?.data?.attributes ?? {}) as Array<{
+      code?: string;
+      valueFloat?: number | null;
+      isValid?: number;
+    } | null>;
+    const read = (code: string) =>
+      attributes.find((attribute) => attribute?.code === code && attribute.isValid)?.valueFloat;
+    const latitude = read("lt");
+    const longitude = read("lg");
+    if (typeof latitude !== "number" || typeof longitude !== "number") return null;
+    // A receiver without a fix reports 0, 0.
+    if (latitude === 0 && longitude === 0) return null;
+    return { latitude, longitude };
+  }
+
   async devices(siteId: string): Promise<VrmDevice[]> {
     const response = await this.request(
       `/installations/${encodeURIComponent(siteId)}/system-overview`,
+      await this.publicAuthorization(siteId),
     );
     if (!response.ok) throw new Error(`VRM device list failed with HTTP ${response.status}`);
     const body = (await response.json()) as {

@@ -477,6 +477,16 @@ button:disabled {
 .detail-title h1 {
   margin-bottom: 6px;
 }
+.kiosk-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 14px;
+}
+.kiosk-links small {
+  color: var(--muted);
+}
 .detail-stat-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -949,7 +959,7 @@ button:disabled {
 }
 .loan-map-link {
   position: absolute;
-  top: 56px;
+  top: 12px;
   right: 12px;
   z-index: 3;
   padding: 6px 9px;

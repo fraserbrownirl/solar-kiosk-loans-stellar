@@ -173,6 +173,8 @@ The Victron VRM cloud is the meter of record. Each kiosk’s solar charge contro
 - The platform account creates a personal access token in VRM under Preferences → Integrations → Access tokens. The backend keeps it server-side only.
 - Every request sends it as the header `x-authorization: Token {access_token}`, with exactly one space after `Token`. It never uses `Bearer`, which is for short-lived login tokens such as the demo login.
 - When a loan is created, the backend checks that the platform account can read the loan’s `vrm_site_id`. If it can’t, it shows the admin an error.
+- `GET /installations/{site_id}/widgets/GPS` returns the installation’s latitude (`lt`) and longitude (`lg`). The same check offers them to the admin, who decides whether lenders see them. They are never published automatically.
+- An operator can also turn on Share in VRM. `POST /auth/verifyshare` with `{ idSite, token }` returns the read-only login that the share page itself uses. The public comparison reads shared systems this way; the reporter never does. Victron doesn’t document this call, so if it stops working the panel says the data is unavailable and the dashboard link still works.
 
 ### Data rules
 
@@ -246,10 +248,10 @@ A React and TypeScript web app that works on mobile. It connects wallets through
 | Page | Who | Shows and does |
 | --- | --- | --- |
 | Marketplace | Everyone | Loan cards: photo, name, location, principal, % raised, return %, rate per kWh, funding deadline, phase |
-| Loan | Everyone | Terms; funding progress; contribute form; daily kWh chart; weekly invoices (Wh, due, paid, outstanding); repayment progress (`total_paid / total_owed`); arrears; links to each transaction in a Stellar explorer |
+| Loan | Everyone | Terms; funding progress; contribute form; daily kWh chart; weekly invoices (Wh, due, paid, outstanding); repayment progress (`total_paid / total_owed`); arrears; a pinned satellite map and the public Victron dashboard, when the kiosk has them; links to each transaction in a Stellar explorer |
 | Portfolio | Lender | Positions per loan: contributed, claimed, claimable; Claim button; Refund button once a loan’s funding deadline has passed unfilled (the first refund call moves the loan to Refunding) |
 | Operator | Operator | Their loans: outstanding balance and open invoices; one Pay action (defaults to the full outstanding, editable) |
-| Admin | Admin | Create loan (terms, `vrm_site_id` with a live VRM access check, metadata; the reporter field is prefilled with the backend's reporter address); Disburse; Activate (choose `first_day`); VRM status per loan; reporter balance and failures |
+| Admin | Admin | Create loan (terms, `vrm_site_id` with a live VRM access check that fills in the location, metadata; the reporter field is prefilled with the backend's reporter address); Disburse; Activate (choose `first_day`); VRM status per loan; reporter balance and failures |
 | Owner | Owner | Edit the admin list |
 
 - Before building any transaction, check that the wallet and RPC are on the configured Stellar network (by network passphrase). If they aren’t, refuse.

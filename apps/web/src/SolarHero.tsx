@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { EnergyInvoice } from "./EnergyInvoice.js";
 import africa from "./africa.svg";
+import { pinnedMapUrl } from "./geo.js";
 import "./solar-hero.css";
 
 // Simulated funding at real African settlements. The loan API doesn't measure lights served.
@@ -11,9 +12,6 @@ interface HeroSite {
   lat: number;
   lights: number;
 }
-
-const googleMapsUrl = (lat: number, lon: number) =>
-  `https://www.google.com/maps/@${lat},${lon},20z/data=!3m1!1e3`;
 
 const sites = (
   [
@@ -36,7 +34,7 @@ const sites = (
   ] as HeroSite[]
 ).map((site) => ({
   ...site,
-  mapsUrl: googleMapsUrl(site.lat, site.lon),
+  mapsUrl: pinnedMapUrl(site.lat, site.lon),
   x: 178 + site.lon * 5.55,
   y: 236 - site.lat * 5.55,
 }));

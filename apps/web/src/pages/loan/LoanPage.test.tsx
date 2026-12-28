@@ -116,6 +116,30 @@ describe("LoanPage", () => {
     }
   });
 
+  it("shows where the kiosk is and its live dashboard before any report exists", async () => {
+    show({
+      town: "Kogelo",
+      latitude: -0.14653,
+      longitude: 34.12924,
+      vrm_site_id: "1089340",
+      data_source: "simulation",
+    });
+    expect(
+      await screen.findByRole("link", { name: "See Kogelo on Google Maps ↗" }),
+    ).toHaveAttribute("href", "https://www.google.com/maps?q=-0.14653,34.12924&t=k&z=18");
+    expect(screen.getByRole("link", { name: "Live Victron dashboard ↗" })).toHaveAttribute(
+      "href",
+      "https://vrm.victronenergy.com/installation/1089340/share/0223d35e",
+    );
+    expect(screen.getByText(/This kiosk is a simulation/)).toBeInTheDocument();
+  });
+
+  it("offers no map or dashboard for a kiosk that shares neither", async () => {
+    show({ vrm_site_id: "42" });
+    await screen.findByText("Loan terms");
+    expect(screen.queryByRole("link", { name: /Google Maps|Victron dashboard/ })).toBeNull();
+  });
+
   it("shows why a loan could not be loaded", async () => {
     vi.mocked(api.loan).mockRejectedValue(new Error("Loan not found"));
     renderPage(<LoanPage />, { url: "/loans/9", path: "/loans/:id" });

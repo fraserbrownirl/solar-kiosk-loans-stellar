@@ -34,13 +34,13 @@ Register the ID printed by the **logger**, not the simulator's separate unique I
 
 ## Current registered sites
 
-| Kiosk | VRM site ID | Logger portal ID |
-| --- | --- | --- |
-| Nakuru | `1089342` | `02424c554101` |
-| Kogelo | `1089340` | `02424c554102` |
-| Mto wa Mbu | `1089341` | `02424c554103` |
+| Kiosk | VRM site ID | Logger portal ID | Public dashboard |
+| --- | --- | --- | --- |
+| Nakuru | `1089342` | `02424c554101` | [Open](https://vrm.victronenergy.com/installation/1089342/share/eeaab52f) |
+| Kogelo | `1089340` | `02424c554102` | [Open](https://vrm.victronenergy.com/installation/1089340/share/0223d35e) |
+| Mto wa Mbu | `1089341` | `02424c554103` | [Open](https://vrm.victronenergy.com/installation/1089341/share/65344d92) |
 
-The numeric site IDs are public configuration values. The access token is secret and is not stored in the repository.
+The numeric site IDs and the share links are public. Share is on in VRM for all three, without a password and with the exact location hidden. The coordinates lenders see come from the loan details, not from the share. The access token is secret and is not stored in the repository.
 
 ## Connect Light Up Africa
 

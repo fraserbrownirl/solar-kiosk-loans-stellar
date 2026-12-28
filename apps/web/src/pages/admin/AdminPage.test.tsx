@@ -17,7 +17,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 describe("AdminPage", () => {
   beforeEach(() => {
     vi.mocked(api.loans).mockResolvedValue([]);
-    vi.mocked(api.checkVrm).mockResolvedValue({ accessible: true });
+    vi.mocked(api.checkVrm).mockResolvedValue({ accessible: true, location: null });
   });
 
   it("asks for a wallet, then a signature, and explains a refusal", async () => {
@@ -123,6 +123,27 @@ describe("AdminPage", () => {
       press("Create on Stellar");
       expect((await screen.findByRole("alert")).textContent).toMatch(new RegExp(message, "i"));
       expect(app.submit).not.toHaveBeenCalled();
+    });
+
+    it("fills in the location Victron holds, and drops it when the site changes", async () => {
+      show();
+      press("Check VRM access");
+      expect(await screen.findByText(/Victron has no location/)).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /Check the pin/ })).toBeNull();
+
+      const location = { latitude: -0.14653, longitude: 34.12924 };
+      vi.mocked(api.checkVrm).mockResolvedValue({ accessible: true, location });
+      press("Check VRM access");
+      expect(await screen.findByText(/filled in from Victron/)).toBeInTheDocument();
+      expect(screen.getByLabelText("Latitude (optional)")).toHaveValue("-0.14653");
+      expect(screen.getByRole("link", { name: /Check the pin/ })).toHaveAttribute(
+        "href",
+        expect.stringContaining("q=-0.14653,34.12924"),
+      );
+
+      type("VRM site ID", "42");
+      expect(screen.getByLabelText("Latitude (optional)")).toHaveValue("");
+      expect(screen.getByLabelText("Longitude (optional)")).toHaveValue("");
     });
 
     it("does not create a loan whose VRM site cannot be read", async () => {

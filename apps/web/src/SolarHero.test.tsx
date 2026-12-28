@@ -50,20 +50,20 @@ it("shows the completed map for reduced motion and allows an explicit replay", (
   expect(screen.getByRole("img")).toHaveAccessibleName(/8 kiosks/);
 });
 
-it("makes every settlement clickable at deep satellite zoom and explains the interaction", () => {
+it("pins every settlement on a satellite map and explains the interaction", () => {
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   render(<SolarHero />);
   expect(screen.getByText(/Click any kiosk to explore its village/)).toBeInTheDocument();
   const links = screen.getAllByRole("link", { name: /in Google Maps satellite view$/ });
   expect(links).toHaveLength(16);
   for (const link of links) {
-    expect(link).toHaveAttribute("href", expect.stringContaining(",20z/data=!3m1!1e3"));
+    expect(link).toHaveAttribute("href", expect.stringContaining("&t=k&z=18"));
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noreferrer");
   }
   expect(
     screen.getByRole("link", { name: "Open Kogelo, Kenya in Google Maps satellite view" }),
-  ).toHaveAttribute("href", "https://www.google.com/maps/@-0.14653,34.12924,20z/data=!3m1!1e3");
+  ).toHaveAttribute("href", "https://www.google.com/maps?q=-0.14653,34.12924&t=k&z=18");
 });
 
 it("clips kiosk light clusters to the African land mask", () => {
