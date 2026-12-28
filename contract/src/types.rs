@@ -1,6 +1,8 @@
 use soroban_sdk::{contracterror, contractevent, contracttype, Address, Vec};
 
+// Fixed-point factor of `Loan::reward_index` and `Position::pending_scaled`.
 pub const SCALE: i128 = 1_000_000_000_000_000_000;
+// Times are in seconds. `test-vectors/time.json` keeps them equal to the TypeScript code.
 pub const DAY: u64 = 86_400;
 pub const WEEK: u64 = 604_800;
 pub const GRACE: u64 = 172_800;
@@ -8,7 +10,9 @@ pub const PUBLIC_CLOSE_DELAY: u64 = 14 * DAY;
 pub const MAX_BACKFILL: u64 = 28 * DAY;
 pub const DISBURSE_WINDOW: u64 = 7 * DAY;
 pub const MAX_FUNDING_WINDOW: u64 = 90 * DAY;
+// 0.1 of a token with 7 decimals. Stops tiny positions from using up `MAX_LENDERS`.
 pub const MIN_CONTRIBUTION: i128 = 1_000_000;
+// Bounds the loop in the final payment, so that it fits in one transaction.
 pub const MAX_LENDERS: u32 = 100;
 pub const MAX_BUMP_KEYS: u32 = 100;
 pub const MAX_RETURN_BPS: u32 = 10_000;
@@ -19,6 +23,12 @@ pub fn day_start(timestamp: u64) -> u64 {
     timestamp / DAY * DAY
 }
 
+// The numbers are part of the public interface: never renumber them.
+//
+// `FundingCapExceeded` and `ReportExists` are reserved. An oversized contribution is
+// partly accepted and a report can be replaced, so nothing raises them.
+// `NotInitialized` and `AlreadyInitialized` guard against a missing or repeated
+// constructor, which the network already prevents.
 #[contracterror]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u32)]
@@ -81,6 +91,7 @@ pub struct Loan {
     pub total_invoiced: i128,
     pub total_paid: i128,
     pub total_claimed: i128,
+    // Explained at `accrue` in lib.rs.
     pub reward_index: i128,
     pub reward_remainder: i128,
 }
@@ -134,6 +145,8 @@ pub enum DataKey {
     Lenders(u64),
 }
 
+// Events carry resulting totals, not only changes, so the indexer can apply one twice
+// without harm. `loan_id` is 0 for events about the whole contract.
 #[contractevent(topics = ["AdminsSet"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AdminsSetEvent {
