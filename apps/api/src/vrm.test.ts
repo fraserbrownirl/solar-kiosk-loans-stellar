@@ -12,7 +12,7 @@ function response(points: Array<[number, number]>): VrmStatsResponse {
 
 describe("VRM daily reports", () => {
   it("parses stored Victron demo responses into 24 hourly Wh readings", () => {
-    const report = parseDailyVrmResponse(fixture, DAY);
+    const report = parseDailyVrmResponse(fixture as unknown as VrmStatsResponse, DAY);
     expect(report.kind).toBe("report");
     expect(report.readings).toHaveLength(24);
     expect(report.readings.slice(0, 4)).toEqual([120, 110, 90, 0]);
@@ -110,6 +110,78 @@ describe("VRM daily reports", () => {
     // Oldest entry (i=0) should have been evicted once cache exceeded 256 entries
     await client.energy("209689", DAY, DAY + 3600);
     expect(calls).toBe(261);
+  });
+});
+
+describe("VRM client", () => {
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+  const demoToken = (exp: number) =>
+    `header.${Buffer.from(JSON.stringify({ exp })).toString("base64url")}.signature`;
+
+  function demoClient(respond: (path: string) => Response) {
+    const clock = { now: DAY * 1000 };
+    const paths: string[] = [];
+    const client = new VrmClient({
+      mode: "demo",
+      baseUrl: "https://vrm.test",
+      now: () => clock.now,
+      fetchImpl: (input) => {
+        const path = (input as string).replace("https://vrm.test", "");
+        paths.push(path.split("?")[0]!);
+        return Promise.resolve(respond(path));
+      },
+    });
+    return { client, clock, paths };
+  }
+
+  it("signs in to the demo once and renews the token before it expires", async () => {
+    const { client, clock, paths } = demoClient((path) =>
+      path === "/auth/loginAsDemo" ? json({ token: demoToken(DAY + 600) }) : json({}),
+    );
+    await client.overallStats("1");
+    await client.overallStats("1");
+    expect(paths.filter((path) => path === "/auth/loginAsDemo")).toHaveLength(1);
+    clock.now += 590_000;
+    await client.overallStats("1");
+    expect(paths.filter((path) => path === "/auth/loginAsDemo")).toHaveLength(2);
+  });
+
+  it("surfaces upstream failures", async () => {
+    const { client } = demoClient((path) =>
+      path === "/auth/loginAsDemo" ? json({ token: "opaque" }) : json({}, 500),
+    );
+    await expect(client.overallStats("1")).rejects.toThrow("HTTP 500");
+    await expect(client.dailyReport("1", DAY, DAY + DAY_SECONDS)).rejects.toThrow("HTTP 500");
+    expect(await client.healthy()).toBe(true);
+    expect(await demoClient(() => json({}, 503)).client.healthy()).toBe(false);
+    expect(await demoClient(() => json({})).client.healthy()).toBe(false);
+  });
+
+  it("does not ask VRM about a day that has not ended", async () => {
+    const { client, paths } = demoClient(() => json({}));
+    expect((await client.dailyReport("1", DAY, DAY + 5)).kind).toBe("pending");
+    expect(paths).toEqual([]);
+  });
+
+  it("charts energy in watt-hours, dropping unusable points", async () => {
+    const { client } = demoClient((path) =>
+      path === "/auth/loginAsDemo"
+        ? json({ token: "opaque" })
+        : json({
+            records: {
+              kwh: [
+                [DAY * 1000, 1.25],
+                [DAY * 1000, -1],
+                [DAY * 1000, null],
+              ],
+            },
+          }),
+    );
+    expect(await client.energy("1", DAY, DAY + 3600)).toEqual([{ timestamp: DAY, wh: "1250" }]);
+  });
+
+  it("requires a token in production", () => {
+    expect(() => new VrmClient({ mode: "production" })).toThrow("VRM_ACCESS_TOKEN");
   });
 });
 

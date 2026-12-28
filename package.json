@@ -11,11 +11,16 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "npm run build -w @solar/shared && npm run build -w @solar/api && npm run build -w @solar/web",
-    "dev": "npm run build -w @solar/shared && concurrently \"npm run dev -w @solar/api\" \"npm run dev -w @solar/web\"",
-    "test": "npm run test -w @solar/shared && npm run test -w @solar/api && npm run test -w @solar/web",
-    "typecheck": "npm run typecheck -w @solar/shared && npm run typecheck -w @solar/api && npm run typecheck -w @solar/web && npm run typecheck:scripts",
+    "prepare": "npm run build:shared",
+    "build": "npm run build:shared && npm run build -w @solar/api && npm run build -w @solar/web",
+    "build:shared": "npm run build -w @solar/shared",
+    "dev": "npm run build:shared && concurrently \"npm run dev -w @solar/api\" \"npm run dev -w @solar/web\"",
+    "test": "npm run build:shared && npm run test -w @solar/shared && npm run test -w @solar/api && npm run test -w @solar/web",
+    "typecheck": "npm run build:shared && npm run typecheck -w @solar/shared && npm run typecheck -w @solar/api && npm run typecheck -w @solar/web && npm run typecheck:scripts",
     "typecheck:scripts": "tsc -p tsconfig.scripts.json",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "contract:build": "stellar contract build",
     "contract:test": "cargo test",
     "contract:lint": "cargo clippy --all-targets -- -D warnings",
@@ -29,12 +34,15 @@
     "simulation:verify": "tsx simulation/verify.ts",
     "simulation:backfill": "bash simulation/backfill.sh",
     "simulation:down": "docker compose -f simulation/docker-compose.yml down",
-    "check": "npm run typecheck && npm test && npm run build && npm run contract:test && npm run contract:lint"
+    "accounts:redistribute-usdc": "tsx scripts/redistribute-test-usdc.ts",
+    "mainnet:accounts": "tsx scripts/generate-mainnet-accounts.ts",
+    "mainnet:check": "tsx scripts/check-mainnet-config.ts",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run contract:test && npm run contract:lint"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@types/node": "^24.19.5",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/coverage-v8": "^4.1.12",
     "concurrently": "^9.2.1",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^7.1.1",

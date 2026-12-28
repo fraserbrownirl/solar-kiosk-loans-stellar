@@ -15,6 +15,8 @@ export class Database {
 
   constructor(connectionString: string) {
     this.pool = new Pool({ connectionString, max: 10 });
+    // Without a listener, a dropped idle connection would crash the process. The pool reconnects.
+    this.pool.on("error", (error) => console.error("Idle PostgreSQL connection lost", error));
   }
 
   async migrate(): Promise<void> {

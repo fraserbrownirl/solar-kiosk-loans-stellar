@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import vectors from "../../../test-vectors/time.json" with { type: "json" };
 import {
   DAY_SECONDS,
+  DISBURSE_WINDOW_SECONDS,
   GRACE_SECONDS,
   MAX_BACKFILL_SECONDS,
   MONDAY_EPOCH,
@@ -20,6 +21,7 @@ describe("shared Rust and TypeScript time vectors", () => {
     expect(GRACE_SECONDS).toBe(vectors.constants.grace);
     expect(PUBLIC_CLOSE_DELAY_SECONDS).toBe(vectors.constants.publicCloseDelay);
     expect(MAX_BACKFILL_SECONDS).toBe(vectors.constants.maxBackfill);
+    expect(DISBURSE_WINDOW_SECONDS).toBe(vectors.constants.disburseWindow);
     expect(MONDAY_EPOCH).toBe(vectors.constants.mondayEpoch);
   });
 

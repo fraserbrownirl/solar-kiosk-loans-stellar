@@ -38,6 +38,8 @@ export interface Loan {
   phase: Phase;
   raised: string;
   total_owed: string;
+  /** Unix seconds when the raise filled, or 0. Starts the disbursement window. */
+  funded_at: number;
   first_day: number;
   next_week: number;
   total_invoiced: string;
@@ -79,6 +81,11 @@ export interface PositionView {
   total_paid: string;
   total_claimed: string;
   funding_deadline: number;
+  funded_at: number;
+}
+
+export interface OperatorLoanView extends LoanView {
+  open_invoices: WeekView[];
 }
 
 export interface ReportView {

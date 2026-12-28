@@ -1,268 +1,302 @@
-import { Keypair, rpc, Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { address, contractErrorCode, readingsScVal, u64 } from "@solar/shared";
+import { type Keypair, rpc, type Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 
+import type { StellarService } from "./chain.js";
 import type { Database } from "./db.js";
-import { address, i128, readingsScVal, StellarService, u64 } from "./chain.js";
+import { errorMessage } from "./errors.js";
 
 const REPORTER_QUEUE_LOCK_KEY = 8842101;
 const MAX_QUEUE_ATTEMPTS = 10;
+const DEFAULT_MINIMUM_STROOPS = 50_000_000n;
 
-function isPermanentSimulationError(message: string): boolean {
-  return /Error\(Contract,\s*#\d+\)|MisalignedTimestamp|WeekAlreadyInvoiced|InvalidPhase|InvalidInput|ReportExists/i.test(
-    message,
-  );
+export interface BumpKeys {
+  lenders: string[];
+  weeks: number[];
+  days: number[];
 }
 
-export function queueMethod(kind: QueueItem["kind"]): string {
-  return kind === "report" ? "submit_report" : kind;
+export type ReporterJob =
+  | { kind: "report"; day: number; readings: number[] }
+  | { kind: "close_week"; week: number }
+  | ({ kind: "bump" } & BumpKeys);
+
+interface SignedEnvelope {
+  xdr: string;
+  hash: string;
+  timeBounds: number;
 }
 
-export interface QueueItem {
+interface QueueItem {
   id: number;
-  kind: "report" | "close_week" | "bump";
-  loan_id: string;
-  day: number | null;
-  week: number | null;
-  payload: { readings?: number[]; lenders?: string[]; weeks?: number[]; days?: number[] } | null;
-  status: "pending" | "sent" | "succeeded" | "failed";
+  loanId: string;
+  job: ReporterJob;
   attempts: number;
-  signed_xdr: string | null;
-  tx_hash: string | null;
-  time_bounds: number | null;
-  last_error: string | null;
+  envelope: SignedEnvelope | null;
 }
 
-function mapQueueItem(row: Record<string, any>): QueueItem {
+/** `processed` moves on to the next item; `retry-later` keeps this one at the head of the queue. */
+export type QueueResult = "processed" | "retry-later" | "empty";
+
+function parseJob(row: Record<string, unknown>): ReporterJob {
+  const payload = (row.payload ?? {}) as Partial<BumpKeys> & { readings?: number[] };
+  switch (row.kind) {
+    case "report":
+      if (row.day === null || !payload.readings) throw new Error(`Queue item ${row.id} is invalid`);
+      return { kind: "report", day: Number(row.day), readings: payload.readings };
+    case "close_week":
+      if (row.week === null) throw new Error(`Queue item ${row.id} is invalid`);
+      return { kind: "close_week", week: Number(row.week) };
+    case "bump":
+      return {
+        kind: "bump",
+        lenders: payload.lenders ?? [],
+        weeks: payload.weeks ?? [],
+        days: payload.days ?? [],
+      };
+    default:
+      throw new Error(`Unknown queue item kind ${String(row.kind)}`);
+  }
+}
+
+function parseItem(row: Record<string, unknown>): QueueItem {
   return {
-    ...row,
     id: Number(row.id),
-    loan_id: String(row.loan_id),
-    day: row.day === null ? null : Number(row.day),
-    week: row.week === null ? null : Number(row.week),
-    time_bounds: row.time_bounds === null ? null : Number(row.time_bounds),
-  } as QueueItem;
+    loanId: String(row.loan_id),
+    job: parseJob(row),
+    attempts: Number(row.attempts),
+    envelope: row.signed_xdr
+      ? {
+          xdr: String(row.signed_xdr),
+          hash: String(row.tx_hash),
+          timeBounds: Number(row.time_bounds),
+        }
+      : null,
+  };
 }
 
+/** The contract function and arguments that carry out a job. */
+export function jobInvocation(
+  loanId: string,
+  job: ReporterJob,
+): { method: string; args: xdr.ScVal[] } {
+  const id = u64(loanId);
+  switch (job.kind) {
+    case "report":
+      return { method: "submit_report", args: [id, u64(job.day), readingsScVal(job.readings)] };
+    case "close_week":
+      return { method: "close_week", args: [id, u64(job.week)] };
+    case "bump":
+      return {
+        method: "bump",
+        args: [
+          id,
+          xdr.ScVal.scvVec(job.lenders.map(address)),
+          xdr.ScVal.scvVec(job.weeks.map(u64)),
+          xdr.ScVal.scvVec(job.days.map(u64)),
+        ],
+      };
+  }
+}
+
+/**
+ * Sends every reporter transaction, one at a time and in order.
+ *
+ * Stellar allows one pending transaction per source account, so reports, week closes, and storage
+ * bumps share this queue. The signed envelope is stored before it is sent: after a crash or timeout
+ * the same envelope is looked up or re-sent, and a new one is built only once the old one's time
+ * bounds have passed and it can no longer land.
+ *
+ * Order matters for correctness. A week must never close ahead of a report queued before it,
+ * because the contract bills missing days as zero.
+ */
 export class ReporterQueue {
   constructor(
     private readonly db: Database,
     private readonly chain: StellarService,
     private readonly reporter: Keypair,
-    private readonly minimumStroops = 50_000_000n,
+    private readonly minimumStroops = DEFAULT_MINIMUM_STROOPS,
   ) {}
 
-  async enqueue(
-    kind: QueueItem["kind"],
-    loanId: string,
-    options: {
-      day?: number;
-      week?: number;
-      readings?: number[];
-      lenders?: string[];
-      weeks?: number[];
-      days?: number[];
-    } = {},
-  ): Promise<void> {
-    const payload =
-      options.readings || options.lenders || options.weeks || options.days
-        ? JSON.stringify({
-            readings: options.readings,
-            lenders: options.lenders,
-            weeks: options.weeks,
-            days: options.days,
-          })
-        : null;
+  /** Adds a job unless an identical one is already waiting. */
+  async enqueue(loanId: string, job: ReporterJob): Promise<void> {
+    const { kind, ...fields } = job;
+    const day = job.kind === "report" ? job.day : null;
+    const week = job.kind === "close_week" ? job.week : null;
     await this.db.query(
       `INSERT INTO reporter_queue (kind, loan_id, day, week, payload)
        VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`,
-      [kind, loanId, options.day ?? null, options.week ?? null, payload],
+      [kind, loanId, day, week, JSON.stringify(fields)],
     );
   }
 
-  private async record(
-    item: QueueItem,
-    outcome: string,
-    detail: string | null,
-    changes = "",
-  ): Promise<void> {
-    await this.db.transaction(async (client) => {
-      await client.query(
-        `UPDATE reporter_queue SET status = $2, last_error = $3, updated_at = now() ${changes} WHERE id = $1`,
-        [
-          item.id,
-          outcome === "succeeded" ? "succeeded" : outcome === "failed" ? "failed" : item.status,
-          detail,
-        ],
-      );
-      await client.query(
-        "INSERT INTO reporter_attempts (queue_id, outcome, detail) VALUES ($1,$2,$3)",
-        [item.id, outcome, detail],
-      );
-    });
+  /** Processes items until the queue is empty or its head has to wait. */
+  async processAll(): Promise<void> {
+    let result: QueueResult;
+    do result = await this.processNext();
+    while (result === "processed");
   }
 
-  private async alreadyComplete(item: QueueItem): Promise<boolean> {
-    if (item.kind === "report" && item.day !== null) {
-      const existing = await this.chain.report(item.loan_id, item.day);
-      if (!existing) return false;
-      const readings = item.payload?.readings;
-      return !readings || JSON.stringify(existing.readings) === JSON.stringify(readings);
-    }
-    if (item.kind === "close_week" && item.week !== null) {
-      return Boolean(await this.chain.week(item.loan_id, item.week));
-    }
-    return false;
-  }
-
-  private args(item: QueueItem): xdr.ScVal[] {
-    if (item.kind === "report") {
-      if (item.day === null || !item.payload?.readings)
-        throw new Error("Report queue item has no readings");
-      return [u64(item.loan_id), u64(item.day), readingsScVal(item.payload.readings)];
-    }
-    if (item.kind === "close_week") {
-      if (item.week === null) throw new Error("Week queue item has no week");
-      return [u64(item.loan_id), u64(item.week)];
-    }
-    return [
-      u64(item.loan_id),
-      xdr.ScVal.scvVec((item.payload?.lenders ?? []).map(address)),
-      xdr.ScVal.scvVec((item.payload?.weeks ?? []).map(u64)),
-      xdr.ScVal.scvVec((item.payload?.days ?? []).map(u64)),
-    ];
-  }
-
-  async processNext(): Promise<"processed" | "retry-later" | "empty"> {
+  async processNext(): Promise<QueueResult> {
     const lockClient = await this.db.pool.connect();
     try {
-      const lockResult = await lockClient.query("SELECT pg_try_advisory_lock($1) AS locked", [
-        REPORTER_QUEUE_LOCK_KEY,
-      ]);
-      if (!lockResult.rows[0]?.locked) return "retry-later";
+      const lock = await lockClient.query<{ locked: boolean }>(
+        "SELECT pg_try_advisory_lock($1) AS locked",
+        [REPORTER_QUEUE_LOCK_KEY],
+      );
+      if (!lock.rows[0]?.locked) return "retry-later";
       try {
-        return await this.processNextLocked();
+        return await this.processHead();
       } finally {
-        await lockClient
-          .query("SELECT pg_advisory_unlock($1)", [REPORTER_QUEUE_LOCK_KEY])
-          .catch(() => undefined);
+        await lockClient.query("SELECT pg_advisory_unlock($1)", [REPORTER_QUEUE_LOCK_KEY]);
       }
     } finally {
       lockClient.release();
     }
   }
 
-  private async processNextLocked(): Promise<"processed" | "retry-later" | "empty"> {
-    const result = await this.db.query(
+  private async processHead(): Promise<QueueResult> {
+    const { rows } = await this.db.query(
       "SELECT * FROM reporter_queue WHERE status IN ('pending', 'sent') ORDER BY id LIMIT 1",
     );
-    const row = result.rows[0];
-    if (!row) return "empty";
-    let item = mapQueueItem(row);
+    if (!rows[0]) return "empty";
+    const item = parseItem(rows[0]);
     try {
-      if (await this.alreadyComplete(item)) {
-        await this.record(item, "succeeded", "Already present on-chain");
-        return "processed";
-      }
-      if (!item.signed_xdr) {
+      if (await this.alreadyOnChain(item)) return await this.succeed(item, "Already on-chain");
+      if (!item.envelope) {
         const balance = BigInt(await this.chain.nativeBalance(this.reporter.publicKey()));
         if (balance < this.minimumStroops) {
-          item.status = "pending";
-          await this.record(
+          return await this.retryLater(
             item,
-            "retry-later",
             `Reporter XLM balance ${balance} stroops is below ${this.minimumStroops}`,
           );
-          return "retry-later";
         }
-        const signed = await this.chain.signedInvocation(
-          this.reporter,
-          queueMethod(item.kind),
-          this.args(item),
-        );
-        await this.db.query(
-          `UPDATE reporter_queue SET signed_xdr = $2, tx_hash = $3, time_bounds = $4,
-            status = 'sent', attempts = attempts + 1, last_error = NULL, updated_at = now() WHERE id = $1`,
-          [item.id, signed.transaction.toXDR(), signed.hash, signed.timeBounds],
-        );
-        await this.db.query(
-          "INSERT INTO reporter_attempts (queue_id, outcome, detail) VALUES ($1, 'built', $2)",
-          [item.id, signed.hash],
-        );
-        const refreshed = await this.db.query("SELECT * FROM reporter_queue WHERE id = $1", [
-          item.id,
-        ]);
-        item = mapQueueItem(refreshed.rows[0]!);
+        item.envelope = await this.signAndStore(item);
       }
-
-      const current = await this.chain.rpc.getTransaction(item.tx_hash!);
-      if (current.status === rpc.Api.GetTransactionStatus.SUCCESS) {
-        await this.record(item, "succeeded", item.tx_hash);
-        return "processed";
-      }
-      if (current.status === rpc.Api.GetTransactionStatus.FAILED) {
-        await this.record(item, "failed", `Transaction failed: ${item.tx_hash}`);
-        return "processed";
-      }
-      const ledgerTime = await this.chain.latestLedgerTime();
-      if (item.time_bounds !== null && ledgerTime > item.time_bounds) {
-        await this.db.query(
-          `UPDATE reporter_queue SET status = 'pending', signed_xdr = NULL, tx_hash = NULL,
-            time_bounds = NULL, last_error = 'Time bounds expired; rebuild with a fresh sequence number', updated_at = now() WHERE id = $1`,
-          [item.id],
-        );
-        return "retry-later";
-      }
-
-      const transaction = TransactionBuilder.fromXDR(
-        item.signed_xdr!,
-        this.chain.config.networkPassphrase,
-      ) as Transaction;
-      const sent = await this.chain.rpc.sendTransaction(transaction);
-      if (sent.status === "ERROR") {
-        item.status = "sent";
-        await this.record(
-          item,
-          "retry-later",
-          sent.errorResult?.toXDR("base64") ?? "RPC rejected the transaction",
-        );
-        return "retry-later";
-      }
-      if (sent.status === "TRY_AGAIN_LATER") {
-        item.status = "sent";
-        await this.record(item, "retry-later", "RPC asked the reporter to try again later");
-        return "retry-later";
-      }
-      const final = await this.chain.rpc.pollTransaction(item.tx_hash!, { attempts: 20 });
-      if (final.status === rpc.Api.GetTransactionStatus.SUCCESS) {
-        await this.record(item, "succeeded", item.tx_hash);
-        return "processed";
-      }
-      if (final.status === rpc.Api.GetTransactionStatus.FAILED) {
-        await this.record(item, "failed", `Transaction failed: ${item.tx_hash}`);
-        return "processed";
-      }
-      item.status = "sent";
-      await this.record(item, "retry-later", "Transaction remains within its time bounds");
-      return "retry-later";
+      return await this.submit(item, item.envelope);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      const nextAttempts = item.attempts + 1;
-      if (
-        (!item.signed_xdr && isPermanentSimulationError(message)) ||
-        nextAttempts >= MAX_QUEUE_ATTEMPTS
-      ) {
-        await this.record(item, "failed", message, ", attempts = attempts + 1");
-        return "processed";
-      }
-      item.status = item.signed_xdr ? "sent" : "pending";
-      await this.record(item, "retry-later", message, ", attempts = attempts + 1");
-      return "retry-later";
+      return this.handleFailure(item, error);
     }
   }
 
-  async processAll(limit = 100): Promise<void> {
-    for (let count = 0; count < limit; count += 1) {
-      if ((await this.processNext()) !== "processed") return;
+  private async alreadyOnChain({ loanId, job }: QueueItem): Promise<boolean> {
+    if (job.kind === "close_week") return Boolean(await this.chain.week(loanId, job.week));
+    if (job.kind === "bump") return false;
+    const report = await this.chain.report(loanId, job.day);
+    // A different report for the same day is a correction, which the contract accepts until billed.
+    return report !== null && String(report.readings) === String(job.readings);
+  }
+
+  private async signAndStore(item: QueueItem): Promise<SignedEnvelope> {
+    const { method, args } = jobInvocation(item.loanId, item.job);
+    const signed = await this.chain.signedInvocation(this.reporter, method, args);
+    const envelope = {
+      xdr: signed.transaction.toXDR(),
+      hash: signed.hash,
+      timeBounds: signed.timeBounds,
+    };
+    await this.db.query(
+      `UPDATE reporter_queue SET signed_xdr = $2, tx_hash = $3, time_bounds = $4,
+         status = 'sent', last_error = NULL, updated_at = now() WHERE id = $1`,
+      [item.id, envelope.xdr, envelope.hash, envelope.timeBounds],
+    );
+    await this.logAttempt(item, "built", envelope.hash);
+    return envelope;
+  }
+
+  private async submit(item: QueueItem, envelope: SignedEnvelope): Promise<QueueResult> {
+    const known = await this.chain.rpc.getTransaction(envelope.hash);
+    if (known.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) {
+      return this.settle(item, envelope, known.status);
     }
-    throw new Error(`Reporter queue did not drain within ${limit} items`);
+    if ((await this.chain.latestLedgerTime()) > envelope.timeBounds) {
+      return this.discardExpired(item);
+    }
+    const transaction = TransactionBuilder.fromXDR(
+      envelope.xdr,
+      this.chain.config.networkPassphrase,
+    ) as Transaction;
+    const sent = await this.chain.rpc.sendTransaction(transaction);
+    if (sent.status === "ERROR") {
+      const reason = sent.errorResult?.toXDR("base64") ?? "no result";
+      return this.retryLater(item, `RPC rejected the transaction: ${reason}`);
+    }
+    if (sent.status === "TRY_AGAIN_LATER") {
+      return this.retryLater(item, "RPC asked the reporter to try again later");
+    }
+    const final = await this.chain.rpc.pollTransaction(envelope.hash, { attempts: 20 });
+    return this.settle(item, envelope, final.status);
+  }
+
+  private async settle(
+    item: QueueItem,
+    envelope: SignedEnvelope,
+    status: rpc.Api.GetTransactionStatus,
+  ): Promise<QueueResult> {
+    switch (status) {
+      case rpc.Api.GetTransactionStatus.SUCCESS:
+        return this.succeed(item, envelope.hash);
+      case rpc.Api.GetTransactionStatus.FAILED:
+        return this.fail(item, `Transaction failed: ${envelope.hash}`);
+      case rpc.Api.GetTransactionStatus.NOT_FOUND:
+        return this.retryLater(item, "Transaction is not yet confirmed");
+    }
+  }
+
+  private async handleFailure(item: QueueItem, error: unknown): Promise<QueueResult> {
+    const message = errorMessage(error);
+    // Once signed, an envelope may still land, so only unsigned work can fail permanently.
+    const rejectedByContract = !item.envelope && contractErrorCode(error) !== null;
+    if (rejectedByContract || item.attempts + 1 >= MAX_QUEUE_ATTEMPTS) {
+      return this.fail(item, message);
+    }
+    await this.db.query("UPDATE reporter_queue SET attempts = attempts + 1 WHERE id = $1", [
+      item.id,
+    ]);
+    return this.retryLater(item, message);
+  }
+
+  private async discardExpired(item: QueueItem): Promise<QueueResult> {
+    await this.db.query(
+      `UPDATE reporter_queue SET status = 'pending', signed_xdr = NULL, tx_hash = NULL,
+         time_bounds = NULL WHERE id = $1`,
+      [item.id],
+    );
+    return this.retryLater(item, "Time bounds expired; the transaction will be rebuilt");
+  }
+
+  private async succeed(item: QueueItem, detail: string): Promise<QueueResult> {
+    await this.db.query(
+      `UPDATE reporter_queue SET status = 'succeeded', last_error = NULL, updated_at = now()
+       WHERE id = $1`,
+      [item.id],
+    );
+    await this.logAttempt(item, "succeeded", detail);
+    return "processed";
+  }
+
+  private async fail(item: QueueItem, reason: string): Promise<QueueResult> {
+    await this.db.query(
+      `UPDATE reporter_queue SET status = 'failed', last_error = $2, updated_at = now()
+       WHERE id = $1`,
+      [item.id, reason],
+    );
+    await this.logAttempt(item, "failed", reason);
+    return "processed";
+  }
+
+  private async retryLater(item: QueueItem, reason: string): Promise<QueueResult> {
+    await this.db.query(
+      "UPDATE reporter_queue SET last_error = $2, updated_at = now() WHERE id = $1",
+      [item.id, reason],
+    );
+    await this.logAttempt(item, "retry-later", reason);
+    return "retry-later";
+  }
+
+  private async logAttempt(item: QueueItem, outcome: string, detail: string): Promise<void> {
+    await this.db.query(
+      "INSERT INTO reporter_attempts (queue_id, outcome, detail) VALUES ($1,$2,$3)",
+      [item.id, outcome, detail],
+    );
   }
 }

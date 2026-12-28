@@ -5,6 +5,7 @@
     "grace": 172800,
     "publicCloseDelay": 1209600,
     "maxBackfill": 2419200,
+    "disburseWindow": 604800,
     "mondayEpoch": 345600
   },
   "weekStarts": [

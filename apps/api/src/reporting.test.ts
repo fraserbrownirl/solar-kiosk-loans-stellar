@@ -1,85 +1,63 @@
-import { DAY_SECONDS, weekReadyAt, weekStart } from "@solar/shared";
+import { DAY_SECONDS, PUBLIC_CLOSE_DELAY_SECONDS, WEEK_SECONDS, weekReadyAt } from "@solar/shared";
 import { describe, expect, it } from "vitest";
 
-import { mapConcurrent, missingReportDays, serialQueue, weekCanClose } from "./reporting.js";
+import { billableDays, missingReportDays, weekCanClose } from "./reporting.js";
+import { activeLoan, MONDAY } from "./testing/fixtures.js";
 
-const FIRST_DAY = 1_758_153_600;
-const NOW = 1_760_000_000;
+const day = (offset: number) => MONDAY + offset * DAY_SECONDS;
 
-describe("reporter scheduling", () => {
-  it("skips reported and invoiced days and uses ledger time", () => {
-    const days = missingReportDays(
-      { first_day: FIRST_DAY, next_week: weekStart(FIRST_DAY), phase: "Active" },
-      new Set([FIRST_DAY]),
-      NOW,
-    );
-    expect(days).not.toContain(FIRST_DAY);
-    expect(days.at(-1)).toBe(1_759_881_600);
+describe("missingReportDays", () => {
+  it("lists finished days without a report", () => {
+    const now = day(3) + 3_600;
+    expect(missingReportDays(activeLoan(), new Set([day(1)]), now)).toEqual([day(0), day(2)]);
   });
 
-  it("returns no days outside the active phase", () => {
-    expect(
-      missingReportDays({ first_day: FIRST_DAY, next_week: 0, phase: "Repaid" }, new Set(), NOW),
-    ).toEqual([]);
+  it("leaves out weeks that are already invoiced", () => {
+    const loan = activeLoan({ next_week: MONDAY + WEEK_SECONDS });
+    expect(missingReportDays(loan, new Set(), day(8))).toEqual([day(7)]);
   });
 
-  it("waits for the grace period and unresolved VRM data", () => {
-    const loan = { next_week: weekStart(FIRST_DAY), phase: "Active" as const };
-    expect(weekCanClose(loan, weekReadyAt(loan.next_week) - 1, [])).toEqual({
-      close: false,
-      overdue: false,
-    });
-    expect(weekCanClose(loan, weekReadyAt(loan.next_week), ["report", "pending"])).toEqual({
-      close: false,
-      overdue: false,
-    });
-    expect(weekCanClose(loan, weekReadyAt(loan.next_week), ["report", "no-data"])).toEqual({
-      close: true,
-      overdue: false,
-    });
-  });
-
-  it("closes an overdue week with missing days flagged", () => {
-    const nextWeek = weekStart(FIRST_DAY);
-    const result = weekCanClose(
-      { next_week: nextWeek, phase: "Active" },
-      nextWeek + 604_800 + 14 * DAY_SECONDS,
-      ["pending"],
-    );
-    expect(result).toEqual({ close: true, overdue: true });
+  it("is empty before the first day ends and outside the active phase", () => {
+    expect(missingReportDays(activeLoan(), new Set(), day(1) - 1)).toEqual([]);
+    expect(missingReportDays(activeLoan({ phase: "Repaid" }), new Set(), day(9))).toEqual([]);
   });
 });
 
-describe("bounded RPC fan-out", () => {
-  it("preserves results and never exceeds the concurrency limit", async () => {
-    let active = 0;
-    let peak = 0;
-    const results = await mapConcurrent([1, 2, 3, 4, 5], 2, async (value) => {
-      active += 1;
-      peak = Math.max(peak, active);
-      await new Promise((resolve) => setTimeout(resolve, 2));
-      active -= 1;
-      return value * 2;
-    });
-    expect(results).toEqual([2, 4, 6, 8, 10]);
-    expect(peak).toBe(2);
+describe("billableDays", () => {
+  it("covers Monday to Sunday", () => {
+    expect(billableDays(activeLoan())).toEqual([0, 1, 2, 3, 4, 5, 6].map(day));
+  });
+
+  it("starts a mid-week activation on its first day", () => {
+    expect(billableDays(activeLoan({ first_day: day(4) }))).toEqual([day(4), day(5), day(6)]);
   });
 });
 
-describe("serial reporter queue", () => {
-  it("runs every task in order", async () => {
-    const order: number[] = [];
-    const results = await serialQueue([
-      async () => {
-        order.push(1);
-        return "first";
-      },
-      async () => {
-        order.push(2);
-        return "second";
-      },
-    ]);
-    expect(order).toEqual([1, 2]);
-    expect(results).toEqual(["first", "second"]);
+describe("weekCanClose", () => {
+  const loan = activeLoan();
+  const ready = weekReadyAt(MONDAY);
+  const overdue = MONDAY + WEEK_SECONDS + PUBLIC_CLOSE_DELAY_SECONDS;
+
+  it("waits for the 48-hour grace period", () => {
+    expect(weekCanClose(loan, ready - 1, ["report"]).close).toBe(false);
+    expect(weekCanClose(loan, ready, ["report"]).close).toBe(true);
+  });
+
+  it("bills days VRM confirms as empty, but waits for days it may still fill", () => {
+    expect(weekCanClose(loan, ready, ["report", "no-data"]).close).toBe(true);
+    expect(weekCanClose(loan, ready, ["report", "pending"]).close).toBe(false);
+  });
+
+  it("stops waiting for VRM once the week is overdue", () => {
+    expect(weekCanClose(loan, overdue, ["pending"])).toEqual({ close: true, overdue: true });
+  });
+
+  it("never closes over readings that are not on-chain, even when overdue", () => {
+    expect(weekCanClose(loan, ready, ["unreported"]).close).toBe(false);
+    expect(weekCanClose(loan, overdue, ["unreported"]).close).toBe(false);
+  });
+
+  it("only applies to active loans", () => {
+    expect(weekCanClose(activeLoan({ phase: "Repaid" }), overdue, []).close).toBe(false);
   });
 });

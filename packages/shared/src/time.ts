@@ -3,6 +3,9 @@ export const WEEK_SECONDS = 604_800;
 export const GRACE_SECONDS = 172_800;
 export const PUBLIC_CLOSE_DELAY_SECONDS = 14 * DAY_SECONDS;
 export const MAX_BACKFILL_SECONDS = 28 * DAY_SECONDS;
+/** Lenders may take refunds if a funded loan is not disbursed within this window. */
+export const DISBURSE_WINDOW_SECONDS = 7 * DAY_SECONDS;
+/** 1970-01-05, the first Monday; contract weeks are aligned to it. */
 export const MONDAY_EPOCH = 345_600;
 
 export function assertUtcMidnight(day: number): void {

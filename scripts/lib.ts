@@ -3,14 +3,16 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import {
+  address,
   configFromEnv,
+  type EnergyDataSource,
   type LoanMetadataInput,
+  loanTermsScVal,
   type LoanTerms,
   type NetworkName,
   type PublicConfig,
 } from "@solar/shared";
 import {
-  Address,
   BASE_FEE,
   contract,
   Keypair,
@@ -22,8 +24,9 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 
-import { address, loanTermsScVal, saveLoan, StellarService, u64 } from "../apps/api/src/chain.js";
+import type { StellarService } from "../apps/api/src/chain.js";
 import type { Database } from "../apps/api/src/db.js";
+import { saveLoan } from "../apps/api/src/read-model.js";
 import { saveMetadata } from "../apps/api/src/repository.js";
 
 export interface Evidence {
@@ -33,9 +36,15 @@ export interface Evidence {
   wasmHash?: string;
   sourceCommit?: string;
   transactions: Array<{ step: string; hash: string; explorer: string }>;
+  /** `metadata` is what the API shows for these loans when it starts with an empty database. */
   loans?: Record<
     string,
-    { vrmSiteId: string; createTx: string; dataSource?: "vrm" | "simulation" }
+    {
+      vrmSiteId: string;
+      createTx: string;
+      dataSource?: EnergyDataSource;
+      metadata?: LoanMetadataInput;
+    }
   >;
   verification?: {
     loanId: string;
@@ -46,7 +55,7 @@ export interface Evidence {
     totalPaid: string;
     totalClaimed: string;
     verifiedAt: string;
-    dataSource?: "vrm" | "simulation";
+    dataSource?: EnergyDataSource;
   };
 }
 
@@ -201,43 +210,35 @@ export async function deployContract(
   return { contractId: deployed.options.contractId, hash };
 }
 
-export function metadataFor(siteId: string, name: string): LoanMetadataInput {
-  return {
-    display_name: name,
-    operator_name: "VRM demo operator",
-    town: "Demo Township",
-    country: "Kenya",
-    description: "A solar battery-charging kiosk repaid from verified Victron energy production.",
-    photo_url: "",
-    kit_description: "Solar panels, battery bank, charging points, and Victron charge controller.",
-    vrm_site_id: siteId,
-  };
-}
-
+/** Creates a loan, stores it locally, and records the transaction and metadata as evidence. */
 export async function createSeededLoan(
-  chain: StellarService,
-  db: Database,
-  admin: Keypair,
+  context: { chain: StellarService; db: Database; admin: Keypair; evidence: Evidence },
+  step: (id: string) => string,
   terms: LoanTerms,
   metadata: LoanMetadataInput,
 ): Promise<{ id: string; hash: string }> {
+  const { chain, db, admin, evidence } = context;
   const created = await invoke(chain, admin, "create_loan", [
     address(admin.publicKey()),
     loanTermsScVal(terms),
   ]);
-  const id = BigInt(created.result as string | number | bigint).toString();
+  const id = String(created.result);
   const loan = await chain.loan(id);
   await db.transaction(async (client) => {
     await saveLoan(client, loan);
     await saveMetadata(client, id, metadata);
   });
+  evidence.loans ??= {};
+  evidence.loans[id] = {
+    vrmSiteId: metadata.vrm_site_id,
+    createTx: created.hash,
+    dataSource: metadata.data_source ?? "vrm",
+    metadata,
+  };
+  record(evidence, step(id), created.hash, chain.config);
   return { id, hash: created.hash };
 }
 
 export function adminsScVal(addresses: string[]): xdr.ScVal {
-  return xdr.ScVal.scvVec(addresses.map((value) => new Address(value).toScVal()));
-}
-
-export function loanIdArgument(id: string): xdr.ScVal {
-  return u64(id);
+  return xdr.ScVal.scvVec(addresses.map(address));
 }

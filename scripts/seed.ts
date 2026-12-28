@@ -5,57 +5,51 @@ import { Database } from "../apps/api/src/db.js";
 import {
   config,
   createSeededLoan,
+  guardMainnet,
   loadEnv,
-  metadataFor,
   network,
   readEvidence,
-  record,
   roleKey,
 } from "./lib.js";
+import { metadataFor, parseDataSource } from "./metadata.js";
+
+const WEEK = 7 * 86_400;
 
 loadEnv();
-const selectedNetwork = network();
-const evidence = readEvidence(selectedNetwork);
-const selected = config();
-selected.contractId = evidence.contractId;
+guardMainnet();
+const evidence = readEvidence(network());
 const admin = roleKey("ADMIN");
-const reporter = roleKey("REPORTER");
-const operator = roleKey("OPERATOR");
-const supplier = roleKey("SUPPLIER");
-selected.reporterAddress = reporter.publicKey();
-const chain = new StellarService(selected);
+const reporter = roleKey("REPORTER").publicKey();
+const operator = roleKey("OPERATOR").publicKey();
+const supplier = roleKey("SUPPLIER").publicKey();
+const chain = new StellarService({
+  ...config(),
+  contractId: evidence.contractId,
+  reporterAddress: reporter,
+});
 await chain.verifyStartup();
+
 const db = new Database(process.env.DATABASE_URL ?? "postgres://solar:solar@localhost:5432/solar");
 await db.migrate();
-evidence.loans ??= {};
 const sites = (process.env.VRM_DEMO_SITES ?? "209689,219742,374891").split(",");
-const dataSource = process.env.VRM_DATA_SOURCE ?? "vrm";
-if (dataSource !== "vrm" && dataSource !== "simulation")
-  throw new Error("VRM_DATA_SOURCE must be vrm or simulation");
+const dataSource = parseDataSource("VRM_DATA_SOURCE", process.env.VRM_DATA_SOURCE);
 for (const [index, siteId] of sites.entries()) {
-  if (Object.values(evidence.loans).some((loan) => loan.vrmSiteId === siteId)) continue;
-  const created = await createSeededLoan(
-    chain,
-    db,
-    admin,
+  const seeded = Object.values(evidence.loans ?? {}).some((loan) => loan.vrmSiteId === siteId);
+  if (seeded) continue;
+  const { id } = await createSeededLoan(
+    { chain, db, admin, evidence },
+    (loanId) => `Create seeded loan #${loanId} on VRM site ${siteId}`,
     {
       principal: parseToken(process.env.SEED_PRINCIPAL ?? "5").toString(),
       return_bps: 2500,
       rate_per_kwh: parseToken(process.env.SEED_RATE_PER_KWH ?? "0.1").toString(),
-      funding_deadline: Math.floor(Date.now() / 1000) + 7 * 86_400,
-      supplier: supplier.publicKey(),
-      operator: operator.publicKey(),
-      reporter: reporter.publicKey(),
+      funding_deadline: Math.floor(Date.now() / 1000) + WEEK,
+      supplier,
+      operator,
+      reporter,
     },
-    { ...metadataFor(siteId, `Solar kiosk demo ${index + 1}`), data_source: dataSource },
+    metadataFor(siteId, `Solar kiosk demo ${index + 1}`, dataSource),
   );
-  evidence.loans[created.id] = { vrmSiteId: siteId, createTx: created.hash };
-  record(
-    evidence,
-    `Create seeded loan #${created.id} on VRM site ${siteId}`,
-    created.hash,
-    selected,
-  );
-  console.log(`Seeded loan #${created.id} on VRM site ${siteId}`);
+  console.log(`Seeded loan #${id} on VRM site ${siteId}`);
 }
 await db.close();

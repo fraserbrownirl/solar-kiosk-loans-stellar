@@ -1,12 +1,24 @@
 import {
   DAY_SECONDS,
   daysBetween,
+  type Loan,
+  PUBLIC_CLOSE_DELAY_SECONDS,
   utcDayStart,
+  WEEK_SECONDS,
   weekReadyAt,
   weekStart,
-  type Loan,
 } from "@solar/shared";
 
+/**
+ * How far one day of a week has got.
+ * - `report`: on-chain, so it will be billed
+ * - `unreported`: VRM has readings that are not on-chain yet
+ * - `no-data`: the day is over and VRM recorded nothing
+ * - `pending`: VRM may still receive data for the day
+ */
+export type DayState = "report" | "unreported" | "no-data" | "pending";
+
+/** Finished, unbilled days that the read model has no report for. */
 export function missingReportDays(
   loan: Pick<Loan, "first_day" | "next_week" | "phase">,
   existingDays: ReadonlySet<number>,
@@ -20,44 +32,26 @@ export function missingReportDays(
   );
 }
 
+/** The days of the loan's next week that can be billed. The first week may start mid-week. */
+export function billableDays(loan: Pick<Loan, "first_day" | "next_week">): number[] {
+  const lastDay = loan.next_week + WEEK_SECONDS - DAY_SECONDS;
+  return daysBetween(Math.max(loan.next_week, loan.first_day), lastDay);
+}
+
+/**
+ * Decides whether the backend may invoice the loan's next week. Closing is irreversible and bills
+ * missing days as zero, so a day whose readings exist but are not on-chain always blocks it.
+ * Days with no VRM answer stop blocking once the week is overdue.
+ */
 export function weekCanClose(
   loan: Pick<Loan, "next_week" | "phase">,
   ledgerTime: number,
-  missingDayStates: Array<"report" | "no-data" | "pending">,
+  days: readonly DayState[],
 ): { close: boolean; overdue: boolean } {
   if (loan.phase !== "Active" || ledgerTime < weekReadyAt(loan.next_week)) {
     return { close: false, overdue: false };
   }
-  const weekEnd = loan.next_week + 604_800;
-  const overdue = ledgerTime >= weekEnd + 14 * DAY_SECONDS;
-  return {
-    close: overdue || missingDayStates.every((state) => state !== "pending"),
-    overdue,
-  };
-}
-
-export async function mapConcurrent<T, R>(
-  values: T[],
-  concurrency: number,
-  map: (value: T) => Promise<R>,
-): Promise<R[]> {
-  const results = new Array<R>(values.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, values.length) }, async () => {
-      while (next < values.length) {
-        const index = next;
-        next += 1;
-        results[index] = await map(values[index]!);
-      }
-    }),
-  );
-  return results;
-}
-
-export function serialQueue<T>(tasks: Array<() => Promise<T>>): Promise<T[]> {
-  return tasks.reduce<Promise<T[]>>(
-    (chain, task) => chain.then(async (results) => [...results, await task()]),
-    Promise.resolve([]),
-  );
+  const overdue = ledgerTime >= loan.next_week + WEEK_SECONDS + PUBLIC_CLOSE_DELAY_SECONDS;
+  const waiting = days.includes("unreported") || (days.includes("pending") && !overdue);
+  return { close: !waiting, overdue };
 }
