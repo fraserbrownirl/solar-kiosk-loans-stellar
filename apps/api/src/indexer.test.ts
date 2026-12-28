@@ -28,8 +28,8 @@ function chainWith(
     const position = request.cursor ?? cursorAt(request.startLedger ?? 0);
     if (BigInt(position.split("-")[0]!) >> 32n < BigInt(oldestLedger)) {
       const message = `startLedger must be within the ledger range: ${oldestLedger} - ${LATEST_LEDGER}`;
-      // RPC errors are plain objects, not Error instances.
-      return Promise.reject(Object.assign(Object.create(null), { code: -32600, message }));
+      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- as the SDK does
+      return Promise.reject({ code: -32600, message });
     }
     const page = retained.filter((event) => event.id > position).slice(0, PAGE);
     const cursor = page.length === PAGE ? page.at(-1)!.id : cursorAt(LATEST_LEDGER);

@@ -73,24 +73,25 @@ export interface VrmClientOptions {
 
 export class VrmClient {
   private readonly baseUrl: string;
+  private readonly productionToken: string | null;
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => number;
   private demoToken: { value: string; expiresAt: number } | null = null;
   private readonly energyCache = new Map<string, { expiresAt: number; value: unknown }>();
 
-  constructor(private readonly options: VrmClientOptions) {
+  constructor(options: VrmClientOptions) {
     this.baseUrl = options.baseUrl ?? "https://vrmapi.victronenergy.com/v2";
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.now = options.now ?? (() => Date.now());
-    if (options.mode === "production" && !options.accessToken) {
-      throw new Error("VRM_ACCESS_TOKEN is required in production mode");
+    this.productionToken = null;
+    if (options.mode === "production") {
+      if (!options.accessToken) throw new Error("VRM_ACCESS_TOKEN is required in production mode");
+      this.productionToken = options.accessToken;
     }
   }
 
   private async authorization(): Promise<string> {
-    if (this.options.mode === "production") {
-      return `Token ${this.options.accessToken}`;
-    }
+    if (this.productionToken) return `Token ${this.productionToken}`;
     if (this.demoToken && this.now() < this.demoToken.expiresAt - 60_000) {
       return `Bearer ${this.demoToken.value}`;
     }
@@ -129,7 +130,7 @@ export class VrmClient {
       end: String(end),
     });
     const response = await this.request(
-      `/installations/${encodeURIComponent(siteId)}/stats?${query}`,
+      `/installations/${encodeURIComponent(siteId)}/stats?${query.toString()}`,
     );
     if (response.status === 204) return null;
     if (!response.ok) throw new Error(`VRM hourly stats failed with HTTP ${response.status}`);

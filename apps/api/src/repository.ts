@@ -12,6 +12,8 @@ import type { PoolClient } from "pg";
 
 import type { Database } from "./db.js";
 
+const textOrNull = (value: unknown) => (typeof value === "string" ? value : null);
+
 export function mapLoan(row: Record<string, unknown>): LoanView {
   return {
     id: String(row.id),
@@ -48,7 +50,7 @@ export function mapLoan(row: Record<string, unknown>): LoanView {
     vrm_site_id: String(row.vrm_site_id),
     data_source: row.data_source === "simulation" ? "simulation" : "vrm",
     last_vrm_data_at: row.last_vrm_data_at === null ? null : Number(row.last_vrm_data_at),
-    vrm_error: row.vrm_error === null ? null : String(row.vrm_error),
+    vrm_error: textOrNull(row.vrm_error),
     arrears: (BigInt(String(row.total_invoiced)) - BigInt(String(row.total_paid))).toString(),
   };
 }
@@ -60,7 +62,7 @@ export function mapReport(row: Record<string, unknown>): ReportView {
     readings: (row.readings as unknown[]).map(Number),
     wh_total: String(row.wh_total),
     submitted_at: Number(row.submitted_at),
-    tx_hash: row.tx_hash === null ? null : String(row.tx_hash),
+    tx_hash: textOrNull(row.tx_hash),
   };
 }
 
@@ -72,7 +74,7 @@ export function mapWeek(row: Record<string, unknown>): WeekView {
     due: String(row.due),
     paid: String(row.paid),
     outstanding: (BigInt(String(row.due)) - BigInt(String(row.paid))).toString(),
-    tx_hash: row.tx_hash === null ? null : String(row.tx_hash),
+    tx_hash: textOrNull(row.tx_hash),
   };
 }
 

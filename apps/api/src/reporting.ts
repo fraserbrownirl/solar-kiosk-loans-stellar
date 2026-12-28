@@ -18,13 +18,20 @@ import {
  */
 export type DayState = "report" | "unreported" | "no-data" | "pending";
 
+type Billing = Pick<Loan, "phase" | "first_day" | "next_week" | "total_invoiced" | "total_owed">;
+
+/** Billing ends once invoices reach the total owed, even while the last ones are unpaid. */
+function isBilling(loan: Billing): boolean {
+  return loan.phase === "Active" && BigInt(loan.total_invoiced) < BigInt(loan.total_owed);
+}
+
 /** Finished, unbilled days that the read model has no report for. */
 export function missingReportDays(
-  loan: Pick<Loan, "first_day" | "next_week" | "phase">,
+  loan: Billing,
   existingDays: ReadonlySet<number>,
   ledgerTime: number,
 ): number[] {
-  if (loan.phase !== "Active" || loan.first_day === 0) return [];
+  if (!isBilling(loan)) return [];
   const yesterday = utcDayStart(ledgerTime) - DAY_SECONDS;
   if (yesterday < loan.first_day) return [];
   return daysBetween(loan.first_day, yesterday).filter(
@@ -44,11 +51,11 @@ export function billableDays(loan: Pick<Loan, "first_day" | "next_week">): numbe
  * Days with no VRM answer stop blocking once the week is overdue.
  */
 export function weekCanClose(
-  loan: Pick<Loan, "next_week" | "phase">,
+  loan: Billing,
   ledgerTime: number,
   days: readonly DayState[],
 ): { close: boolean; overdue: boolean } {
-  if (loan.phase !== "Active" || ledgerTime < weekReadyAt(loan.next_week)) {
+  if (!isBilling(loan) || ledgerTime < weekReadyAt(loan.next_week)) {
     return { close: false, overdue: false };
   }
   const overdue = ledgerTime >= loan.next_week + WEEK_SECONDS + PUBLIC_CLOSE_DELAY_SECONDS;

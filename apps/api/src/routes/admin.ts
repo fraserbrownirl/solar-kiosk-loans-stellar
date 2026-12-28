@@ -99,7 +99,7 @@ export function registerAdminRoutes(app: FastifyInstance, options: AppOptions): 
       } catch {
         throw new HttpError(400, "Day must be a UTC midnight");
       }
-      const loan = await managedLoan(request as FastifyRequest<LoanParams>);
+      const loan = await managedLoan(request);
       if (loan.phase !== "Active") throw new HttpError(409, "Loan is not active");
       if (day < loan.first_day) throw new HttpError(400, "Report day is before loan activation");
       if (weekStart(day) < loan.next_week) {

@@ -15,7 +15,7 @@ function chainWith(views: Record<string, View>, server: object = {}) {
   vi.spyOn(chain, "query").mockImplementation(async (method, args) => {
     const view = views[method];
     if (!view) throw new Error(`Unexpected call to ${method}`);
-    return (await view(args ?? {})) as never;
+    return await view(args ?? {});
   });
   return { chain };
 }

@@ -217,7 +217,7 @@ export class Indexer {
        WHERE singleton RETURNING contract_id`,
       [contractId],
     );
-    const owner = rows[0]?.contract_id;
+    const owner = rows[0]!.contract_id;
     if (owner !== contractId) {
       throw new Error(
         `This database indexes contract ${owner}, not ${contractId}. Use a separate database per deployment.`,

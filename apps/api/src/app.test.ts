@@ -315,17 +315,7 @@ describeWithDatabase("API", (db) => {
       });
       expect((await queueReport(MONDAY)).statusCode).toBe(409);
       await app.close();
-      const { queue: _queue, ...readOnly } = {
-        config: CONFIG,
-        db: db(),
-        chain: chain as unknown as StellarService,
-        vrm: vrm as unknown as VrmClient,
-        queue,
-        allowedOrigin: ORIGIN,
-        jwtSecret: "test-secret-that-is-at-least-32-characters",
-        isReady: () => true,
-      };
-      app = await buildApp(readOnly);
+      app = await start({ queue: undefined });
       expect((await queueReport(MONDAY)).statusCode).toBe(503);
     });
   });

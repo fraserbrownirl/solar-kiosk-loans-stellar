@@ -19,7 +19,7 @@ import {
   Operation,
   rpc,
   scValToNative,
-  Transaction,
+  type Transaction,
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";

@@ -57,6 +57,12 @@ describe("weekCanClose", () => {
     expect(weekCanClose(loan, overdue, ["unreported"]).close).toBe(false);
   });
 
+  it("stops once the whole loan is invoiced, although it is not paid yet", () => {
+    const invoiced = activeLoan({ total_invoiced: loan.total_owed });
+    expect(weekCanClose(invoiced, overdue, ["report"]).close).toBe(false);
+    expect(missingReportDays(invoiced, new Set(), overdue)).toEqual([]);
+  });
+
   it("only applies to active loans", () => {
     expect(weekCanClose(activeLoan({ phase: "Repaid" }), overdue, []).close).toBe(false);
   });

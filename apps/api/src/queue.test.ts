@@ -21,9 +21,9 @@ function setup(db: Database) {
     getLatestLedger: vi.fn(() => Promise.resolve({ sequence: 1, closeTime: String(clock.now) })),
     simulateTransaction: vi.fn((): Promise<object> => Promise.resolve({ events: [] })),
     prepareTransaction: vi.fn((transaction: Transaction) => Promise.resolve(transaction)),
-    getTransaction: vi.fn(() => Promise.resolve({ status: NOT_FOUND as string })),
+    getTransaction: vi.fn(() => Promise.resolve({ status: NOT_FOUND })),
     sendTransaction: vi.fn((_transaction: Transaction) => Promise.resolve({ status: "PENDING" })),
-    pollTransaction: vi.fn(() => Promise.resolve({ status: SUCCESS as string })),
+    pollTransaction: vi.fn(() => Promise.resolve({ status: SUCCESS })),
   };
   const chain = new StellarService(CONFIG, server as unknown as rpc.Server);
   const onChain = {
@@ -46,7 +46,8 @@ function setup(db: Database) {
 }
 
 async function items(db: Database) {
-  return (await db.query("SELECT * FROM reporter_queue ORDER BY id")).rows;
+  type Row = { status: string; signed_xdr: string | null; tx_hash: string | null };
+  return (await db.query<Row>("SELECT * FROM reporter_queue ORDER BY id")).rows;
 }
 
 describe("jobInvocation", () => {

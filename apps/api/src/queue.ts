@@ -41,10 +41,11 @@ function parseJob(row: Record<string, unknown>): ReporterJob {
   const payload = (row.payload ?? {}) as Partial<BumpKeys> & { readings?: number[] };
   switch (row.kind) {
     case "report":
-      if (row.day === null || !payload.readings) throw new Error(`Queue item ${row.id} is invalid`);
+      if (row.day === null || !payload.readings)
+        throw new Error(`Queue item ${String(row.id)} is invalid`);
       return { kind: "report", day: Number(row.day), readings: payload.readings };
     case "close_week":
-      if (row.week === null) throw new Error(`Queue item ${row.id} is invalid`);
+      if (row.week === null) throw new Error(`Queue item ${String(row.id)} is invalid`);
       return { kind: "close_week", week: Number(row.week) };
     case "bump":
       return {
@@ -64,13 +65,14 @@ function parseItem(row: Record<string, unknown>): QueueItem {
     loanId: String(row.loan_id),
     job: parseJob(row),
     attempts: Number(row.attempts),
-    envelope: row.signed_xdr
-      ? {
-          xdr: String(row.signed_xdr),
-          hash: String(row.tx_hash),
-          timeBounds: Number(row.time_bounds),
-        }
-      : null,
+    envelope:
+      typeof row.signed_xdr === "string"
+        ? {
+            xdr: row.signed_xdr,
+            hash: String(row.tx_hash),
+            timeBounds: Number(row.time_bounds),
+          }
+        : null,
   };
 }
 
