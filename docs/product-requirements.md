@@ -27,7 +27,7 @@ The build has two main goals:
 | Supplier | Address set per loan | Receives the full principal when the loan is disbursed |
 | Reporter | The backend’s reporter account; the same address is set on every loan | Submit daily kWh reports |
 
-Removing an admin stops them creating new loans only. Loans they already created keep them as manager.
+Removing an admin also stops them from disbursing or activating the loans they manage. A current admin can hand those loans to another manager with `set_manager`.
 
 ## Loan lifecycle and terms
 
@@ -45,13 +45,13 @@ Each loan is fixed at creation by these terms:
 
 Phases, in order:
 
-1. **Funding.** Lenders contribute the configured token until `raised == principal`. A contribution that would take `raised` past `principal` is rejected.
+1. **Funding.** Lenders contribute the configured token until `raised == principal`. A contribution larger than the space left is accepted up to `principal`; the lender keeps the rest.
 2. **Funded.** Reached automatically on the contribution that fills the raise. No more contributions are accepted.
 3. **Disbursed.** The loan manager sends exactly `principal` from the loan’s escrow to the supplier.
 4. **Active.** The loan manager sets the first reporting day (a UTC midnight). From then on, the reporter submits daily kWh, weeks are invoiced, and the operator repays.
 5. **Repaid.** Reached automatically when `total_paid == total_owed`. No more reports or invoices. Lenders can still claim.
 
-If `funding_deadline` passes while still in Funding, the loan moves to **Refunding**. Each lender can then withdraw exactly what they contributed. Nothing else is possible on that loan.
+If `funding_deadline` passes while still in Funding, if a funded loan is not disbursed within seven days, or if an admin cancels the loan before disbursement, the loan moves to **Refunding**. Each lender can then withdraw exactly what they contributed. Nothing else is possible on that loan.
 
 Repayment rules:
 
@@ -114,7 +114,7 @@ Storage and state archival:
 | `disburse(id)` | current manager | Funded phase. Moves exactly `principal` to the supplier. Phase becomes Disbursed. |
 | `activate(id, first_day)` | current manager | Disbursed phase. `first_day` is a UTC midnight, not in the future and at most 28 days back. Sets `next_week` to the Monday on or before `first_day`. Phase becomes Active. |
 | `submit_report(id, day, readings)` | reporter | Active phase, after the day ends and before its week closes. Exactly 24 hourly readings, each at most 1,000,000 Wh. A reporter may correct an existing report while its week remains open. |
-| `close_week(id, week)` | reporter, then anyone | Active phase with remaining principal to invoice. After the 48-hour grace the reporter may close; permissionless closure opens 14 days after the later of week end and activation. Missing days count as zero. |
+| `close_week(id, week)` | reporter, then anyone | Active phase, while `total_invoiced < total_owed`. After the 48-hour grace the reporter may close; permissionless closure opens 14 days after the later of week end and activation. Missing days count as zero. |
 | `pay(operator, id, amount)` | any payer | Active phase. `0 < amount ≤ total_invoiced − total_paid`. Moves tokens from the authorizing payer, settles `OpenWeeks` oldest first, and credits lenders. Phase becomes Repaid when `total_paid == total_owed`. |
 | `claim(lender, id)` | lender | Active or Repaid phase. Pays `pending_scaled / SCALE`; final repayment assigns integer rounding residue so all paid base units remain claimable. |
 | `get_loan`, `get_position`, `claimable`, `get_report`, `get_week`, `open_weeks`, `admins` | none | Read-only views. `bump(id, lenders, weeks, days)` accepts at most 100 explicitly supplied keys per call and extends existing entries without scanning loan history. |
@@ -146,7 +146,7 @@ Emit an event for: `AdminsSet`, `OwnerSet`, `LoanCreated`, `LoanUpdated`, `Contr
 
 ### Errors
 
-Use distinct error codes for: not initialised, already initialised, unauthorised, invalid input, invalid phase, deadline passed, deadline not passed, funding cap exceeded, already refunded, misaligned timestamp, day not ended, report exists, week already invoiced, week not ready, week out of order, overpayment, nothing to claim, overflow.
+Use distinct error codes for: not initialised, already initialised, unauthorised, invalid input, invalid phase, deadline passed, deadline not passed, funding cap exceeded (reserved: contributions are partly accepted), already refunded, misaligned timestamp, day not ended, report exists (reserved: reports can be corrected), week already invoiced, week not ready, week out of order, overpayment, nothing to claim, overflow.
 
 ## Victron VRM integration
 
