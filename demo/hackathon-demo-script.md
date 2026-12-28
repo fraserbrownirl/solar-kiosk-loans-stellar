@@ -18,7 +18,11 @@ Light Up Africa supports the financing of solar kiosk energy hubs in Africa. It 
 
 ## Scene 1b — What are Solar Hubs
 
-**Video insert:** File: [ardoino-across-africa-first-time.mp4](/Users/fraserbrown/Downloads/ardoino-kiosk-clip/ardoino-across-africa-first-time.mp4)
+**Narration:**
+
+The following video from a recent Tether keynote explains Solar Hubs and why they work.
+
+**Video insert:** File: [ardoino-across-africa-first-time.mp4](/Users/fraserbrown/Downloads/ardoino-kiosk-clip/ardoino-across-africa-first-time.mp4). Remove the last second of this clip where it pans out from the video presentation before adding it to our demo video.
 
 ## Scene 2 — The energy-to-repayment mechanism
 
@@ -26,7 +30,7 @@ Light Up Africa supports the financing of solar kiosk energy hubs in Africa. It 
 
 **Narration:**
 
-The crowdfunding site allows funders anywhere in the world to discover opportunities to support new solar kiosks in Africa. Solar output is a transparent repayment signal: it is measurable, and supporters can monitor it day to day to understand the health of the micro-enterprise they supported. The kilowatt-hours measured by a Victron controller determine the daily reports on Stellar and generate the weekly repayment. After the operator pays, each lender’s share becomes available to claim.
+Crowdfunding works best when supporters can see and connect progress to their funding. Our crowdfunding site not just allows funders anywhere in the world to discover opportunities to support new solar kiosks in Africa, solar output is the transparent repayment signal: it is measurable, and supporters can monitor it day to day to understand the health of the micro-enterprise they supported. The kilowatt-hours measured by a Victron controller determine the daily reports on Stellar and generate the weekly repayment. After the operator pays, each lender’s share becomes available to claim.
 
 ## Scene 3 — Follow the money
 
