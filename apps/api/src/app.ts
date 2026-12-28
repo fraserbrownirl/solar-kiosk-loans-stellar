@@ -21,7 +21,7 @@ export interface AppOptions {
   chain: StellarService;
   vrm: VrmClient;
   /** Absent when jobs are disabled, which makes the API read-only. */
-  queue?: ReporterQueue;
+  queue?: ReporterQueue | undefined;
   allowedOrigin: string;
   jwtSecret: string;
   trustProxy?: boolean;

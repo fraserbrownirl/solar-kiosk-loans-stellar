@@ -1,0 +1,26 @@
+server {
+  listen 5173;
+  root /usr/share/nginx/html;
+
+  # Docker's DNS. The variable below makes nginx look the API up again when it moves.
+  resolver 127.0.0.11 valid=10s;
+  set $api ${API_PROXY_TARGET};
+
+  location /api/ {
+    rewrite ^/api/(.*)$ /$1 break;
+    proxy_pass $api;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  }
+
+  # File names in /assets contain a hash of their content, so they never change.
+  location /assets/ {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+  }
+
+  # Every other path is a page of the single-page app.
+  location / {
+    add_header Cache-Control "no-cache";
+    try_files $uri /index.html;
+  }
+}

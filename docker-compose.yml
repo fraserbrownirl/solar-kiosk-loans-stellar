@@ -23,7 +23,8 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgres://solar:solar@db:5432/solar}
+      # Separate from DATABASE_URL, which points to localhost for processes outside Docker.
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgres://${POSTGRES_USER:-solar}:${POSTGRES_PASSWORD:-solar}@db:5432/${POSTGRES_DB:-solar}}
       STELLAR_NETWORK: ${STELLAR_NETWORK:-testnet}
       STELLAR_RPC_URL: ${STELLAR_RPC_URL:-https://soroban-testnet.stellar.org}
       STELLAR_NETWORK_PASSPHRASE: ${STELLAR_NETWORK_PASSPHRASE:-Test SDF Network ; September 2015}
@@ -43,11 +44,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    restart: on-failure
+    # Ready once every loan has been read from the contract, usually within a minute.
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/config >/dev/null"]
-      interval: 5s
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/ready >/dev/null"]
+      start_period: 5m
+      start_interval: 2s
+      interval: 30s
       timeout: 5s
-      retries: 30
 
   web:
     build:
@@ -55,7 +59,6 @@ services:
       dockerfile: apps/web/Dockerfile
     environment:
       API_PROXY_TARGET: http://api:3001
-      NODE_ENV: ${NODE_ENV:-development}
     ports:
       - "5173:5173"
     depends_on:
