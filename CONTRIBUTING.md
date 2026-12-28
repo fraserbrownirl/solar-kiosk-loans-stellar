@@ -23,7 +23,7 @@ npm run check
 | `npm run test:coverage` | The same tests, failing below the coverage limits in each package |
 | `npm run contract:test` | Contract tests |
 | `npm run contract:lint` | Clippy with warnings as errors |
-| `npm run contract:verify` | Rebuilds the contract and compares its hash with the deployed one |
+| `npm run contract:verify` | Rebuilds the contract and compares its hash with the deployed one. Needs a Mac with Apple Silicon. |
 
 To include the PostgreSQL tests:
 

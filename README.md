@@ -216,7 +216,7 @@ docker compose up -d --wait db
 TEST_DATABASE_URL=postgres://solar:solar@localhost:5432/solar npm test -w @solar/api
 ```
 
-Rebuild the contract and check that it is byte for byte the deployed one:
+Rebuild the contract and check that it is byte for byte the deployed one. This needs a Mac with Apple Silicon, because the same source compiles to a different hash on other systems. CI also runs it on every change:
 
 ```sh
 npm run contract:verify
