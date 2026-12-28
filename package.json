@@ -17,7 +17,7 @@
     "dev": "npm run build:shared && concurrently \"npm run dev -w @solar/api\" \"npm run dev -w @solar/web\"",
     "test": "npm run build:shared && npm run test -w @solar/shared && npm run test -w @solar/api && npm run test -w @solar/web",
     "typecheck": "npm run build:shared && npm run typecheck -w @solar/shared && npm run typecheck -w @solar/api && npm run typecheck -w @solar/web && npm run typecheck:scripts",
-    "typecheck:scripts": "tsc -p tsconfig.scripts.json",
+    "typecheck:scripts": "tsc -p tsconfig.json",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
