@@ -27,7 +27,7 @@ export interface Evidence {
   wasmHash?: string;
   sourceCommit?: string;
   transactions: Array<{ step: string; hash: string; explorer: string }>;
-  loans?: Record<string, { vrmSiteId: string; createTx: string }>;
+  loans?: Record<string, { vrmSiteId: string; createTx: string; dataSource?: "vrm" | "simulation" }>;
   verification?: {
     loanId: string;
     reportCount: number;
@@ -37,6 +37,7 @@ export interface Evidence {
     totalPaid: string;
     totalClaimed: string;
     verifiedAt: string;
+    dataSource?: "vrm" | "simulation";
   };
 }
 

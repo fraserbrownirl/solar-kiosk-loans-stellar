@@ -26,6 +26,8 @@
     "demo": "docker compose up --build",
     "simulation:up": "docker compose -f simulation/docker-compose.yml up -d",
     "simulation:ids": "bash simulation/ids.sh",
+    "simulation:verify": "tsx simulation/verify.ts",
+    "simulation:backfill": "bash simulation/backfill.sh",
     "simulation:down": "docker compose -f simulation/docker-compose.yml down",
     "check": "npm run typecheck && npm test && npm run build && npm run contract:test && npm run contract:lint"
   },

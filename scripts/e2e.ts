@@ -59,18 +59,37 @@ await db.migrate();
 await db.query("UPDATE indexer_state SET cursor = NULL");
 const indexer = new Indexer(db, chain);
 const queue = new ReporterQueue(db, chain, reporter);
+const vrmSiteId = process.env.E2E_VRM_SITE_ID ?? "209689";
+const dataSource = (process.env.E2E_DATA_SOURCE ?? "vrm") as "vrm" | "simulation";
+if (dataSource !== "vrm" && dataSource !== "simulation") throw new Error("E2E_DATA_SOURCE must be vrm or simulation");
+if (dataSource === "simulation" && selectedNetwork !== "testnet") throw new Error("Synthetic E2E runs are testnet-only");
 const vrm = new VrmClient({
-  mode: selectedNetwork === "mainnet" ? "production" : "demo",
+  mode: (process.env.VRM_MODE ?? (selectedNetwork === "mainnet" ? "production" : "demo")) as "demo" | "production",
   ...(process.env.VRM_ACCESS_TOKEN ? { accessToken: process.env.VRM_ACCESS_TOKEN } : {}),
 });
 const jobs = new Jobs(db, chain, vrm, queue, indexer);
 const principal = parseToken("5");
 const totalOwed = parseToken("6.25");
 const ratePerKwh = parseToken(process.env.E2E_RATE_PER_KWH ?? "0.2");
+const backfillDays = Number(process.env.E2E_BACKFILL_DAYS ?? "14");
+if (!Number.isInteger(backfillDays) || backfillDays < 1 || backfillDays > 60) throw new Error("E2E_BACKFILL_DAYS must be an integer between 1 and 60");
 const targets = [parseToken("1"), parseToken("2"), parseToken("2")];
 const expectedClaims = [parseToken("1.25"), parseToken("2.5"), parseToken("2.5")];
 let id = process.env.E2E_LOAN_ID ?? "";
 const reusingLoan = Boolean(id);
+const simulationProfiles: Record<string, { display_name: string; town: string; country: string; latitude: number; longitude: number }> = {
+  "1089342": { display_name: "Nakuru — Synthetic Solar Kiosk", town: "Nakuru", country: "Kenya", latitude: -0.3031, longitude: 36.08 },
+  "1089340": { display_name: "Kogelo — Synthetic Solar Kiosk", town: "Kogelo", country: "Kenya", latitude: -0.14653, longitude: 34.12924 },
+  "1089341": { display_name: "Mto wa Mbu — Synthetic Solar Kiosk", town: "Mto wa Mbu", country: "Tanzania", latitude: -3.3767101, longitude: 35.8558004 },
+};
+const simulationProfile = simulationProfiles[vrmSiteId];
+if (dataSource === "simulation" && !simulationProfile) throw new Error(`No simulation metadata profile for VRM site ${vrmSiteId}`);
+const metadata = {
+  ...metadataFor(vrmSiteId, simulationProfile?.display_name ?? "Stellar end-to-end solar kiosk"),
+  ...simulationProfile,
+  ...(dataSource === "simulation" ? { description: "Synthetic VRM installation used for demonstration; telemetry is simulated." } : {}),
+  data_source: dataSource,
+};
 if (!id) {
   const created = await createSeededLoan(chain, db, admin, {
     principal: principal.toString(),
@@ -80,10 +99,10 @@ if (!id) {
     supplier: supplier.publicKey(),
     operator: operator.publicKey(),
     reporter: reporter.publicKey(),
-  }, metadataFor("209689", "Stellar end-to-end solar kiosk"));
+  }, metadata);
   id = created.id;
   evidence.loans ??= {};
-  evidence.loans[id] = { vrmSiteId: "209689", createTx: created.hash };
+  evidence.loans[id] = { vrmSiteId, createTx: created.hash, dataSource };
   record(evidence, `Create E2E loan #${id}`, created.hash, selected);
   milestone(`Created loan #${id}: ${selected.explorerUrl}/tx/${created.hash}`);
 } else {
@@ -142,11 +161,11 @@ if (disbursedByRun) {
 }
 let firstDay = loan.first_day;
 if (loan.phase === "Disbursed") {
-  firstDay = utcDayStart((await chain.latestLedgerTime()) - 14 * DAY_SECONDS);
+  firstDay = utcDayStart((await chain.latestLedgerTime()) - backfillDays * DAY_SECONDS);
   const result = await invoke(chain, admin, "activate", [u64(id), u64(firstDay)]);
-  record(evidence, `Activate loan #${id} with two-week VRM backfill`, result.hash, selected);
+  record(evidence, `Activate loan #${id} with ${backfillDays}-day VRM backfill`, result.hash, selected);
   loan = await chain.loan(id);
-  milestone(`Activated two-week VRM backfill: ${selected.explorerUrl}/tx/${result.hash}`);
+  milestone(`Activated ${backfillDays}-day VRM backfill: ${selected.explorerUrl}/tx/${result.hash}`);
 }
 if (!firstDay) throw new Error("Loan has no activation day");
 if (reusingLoan) {
@@ -162,10 +181,12 @@ await indexer.runOnce();
 milestone("Rebuilt the loan read model from the current contract");
 const firstWeek = weekStart(firstDay);
 let invoice = await chain.week(id, firstWeek);
-for (let attempt = 0; attempt < 5 && !invoice; attempt += 1) {
+for (let attempt = 0; attempt < 5; attempt += 1) {
+  const current = await chain.loan(id);
+  if (BigInt(current.total_invoiced) >= totalOwed) break;
   await jobs.runHourly();
-  invoice = await chain.week(id, firstWeek);
 }
+invoice = await chain.week(id, firstWeek);
 if (!invoice) throw new Error("Backend did not produce the expected VRM invoice");
 await indexer.runOnce();
 const reportRows = await db.query("SELECT * FROM reports WHERE id = $1 ORDER BY day", [id]);
@@ -269,6 +290,7 @@ evidence.verification = {
   totalPaid: loan.total_paid,
   totalClaimed: loan.total_claimed,
   verifiedAt: new Date().toISOString(),
+  dataSource,
 };
 saveEvidence(evidence);
 const createTx = evidence.loans?.[id]?.createTx;

@@ -309,6 +309,586 @@
       "step": "Lender 3 claims 25000000 base units for loan #6",
       "hash": "2f7874b80b309fd9862769fa3f6401253b2a245410b13a756f352e6cd13f2ec6",
       "explorer": "https://stellar.expert/explorer/testnet/tx/2f7874b80b309fd9862769fa3f6401253b2a245410b13a756f352e6cd13f2ec6"
+    },
+    {
+      "step": "Create E2E loan #7",
+      "hash": "6cf7d4c8729ee2a7317a7d02e8e3de66afae5aa73fb55b5d930d8cef077b32f9",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6cf7d4c8729ee2a7317a7d02e8e3de66afae5aa73fb55b5d930d8cef077b32f9"
+    },
+    {
+      "step": "Lender 1 contributes to loan #7",
+      "hash": "eecb7e0b34374c983a75afb1bccf1b9bb744b417cbcb46f12b848693bb2e7404",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/eecb7e0b34374c983a75afb1bccf1b9bb744b417cbcb46f12b848693bb2e7404"
+    },
+    {
+      "step": "Lender 2 contributes to loan #7",
+      "hash": "9fe03ed9d5cc2e74297a74e9bf2763d0fd808a85cc145fc1643a37ecb743c037",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9fe03ed9d5cc2e74297a74e9bf2763d0fd808a85cc145fc1643a37ecb743c037"
+    },
+    {
+      "step": "Lender 3 contributes to loan #7",
+      "hash": "4299a745ad72b6d63e64e6ae47a740a20141c790e60d9c988b5add73bf9254e6",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4299a745ad72b6d63e64e6ae47a740a20141c790e60d9c988b5add73bf9254e6"
+    },
+    {
+      "step": "Disburse loan #7 to supplier",
+      "hash": "9841f88a18c6cc55e7689c8657529ec602d0dcd5137dcce3df13e00870cae440",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9841f88a18c6cc55e7689c8657529ec602d0dcd5137dcce3df13e00870cae440"
+    },
+    {
+      "step": "Activate loan #7 with two-week VRM backfill",
+      "hash": "c42befe1994ad57ed935952660f4ad11dd86fb7082d130999481c99034d371bf",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c42befe1994ad57ed935952660f4ad11dd86fb7082d130999481c99034d371bf"
+    },
+    {
+      "step": "Submit VRM report for loan #7, day 1797206400",
+      "hash": "ee2858143ebfe57befc9fa43f54dbe20a627a4fa3f5cd04e09fa1eb86b9807ff",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ee2858143ebfe57befc9fa43f54dbe20a627a4fa3f5cd04e09fa1eb86b9807ff"
+    },
+    {
+      "step": "Submit VRM report for loan #7, day 1797292800",
+      "hash": "d760c0f157c9d6d53e0cfe23c75f7e4c25c9148bf0bdd852f57efdb1c974ffeb",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d760c0f157c9d6d53e0cfe23c75f7e4c25c9148bf0bdd852f57efdb1c974ffeb"
+    },
+    {
+      "step": "Submit VRM report for loan #7, day 1798243200",
+      "hash": "59bcfed94bf025b3ce17dcc6d6be796d398234ce4f78666986d86a62751ae4a7",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/59bcfed94bf025b3ce17dcc6d6be796d398234ce4f78666986d86a62751ae4a7"
+    },
+    {
+      "step": "Submit VRM report for loan #7, day 1798329600",
+      "hash": "6915b58051841078d22f09e1af6b48d6fccea65bc0e2f2d17a8efe6bb242719f",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6915b58051841078d22f09e1af6b48d6fccea65bc0e2f2d17a8efe6bb242719f"
+    },
+    {
+      "step": "Close and invoice week 1797206400 for loan #7",
+      "hash": "c4151cf4258751a9b3155806c1f6252f659b9c48dba3bf815f6e9aa3668ccca9",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c4151cf4258751a9b3155806c1f6252f659b9c48dba3bf815f6e9aa3668ccca9"
+    },
+    {
+      "step": "Operator pays 32194000 base units for loan #7",
+      "hash": "f7322cfb69303dc9fe1b887cd6a1b0df5f5a13b1c6d86d52a3afe2245668fc03",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f7322cfb69303dc9fe1b887cd6a1b0df5f5a13b1c6d86d52a3afe2245668fc03"
+    },
+    {
+      "step": "Lender 1 claims 6438800 base units for loan #7",
+      "hash": "87902ebf3f81068b1b1e386d40f02233300b966c70eda485d3bffe164934360e",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/87902ebf3f81068b1b1e386d40f02233300b966c70eda485d3bffe164934360e"
+    },
+    {
+      "step": "Lender 2 claims 12877600 base units for loan #7",
+      "hash": "d4edc55eb08929b2c1bf031b051410e86bbb2f9062a1e7c514227da6c82366c8",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d4edc55eb08929b2c1bf031b051410e86bbb2f9062a1e7c514227da6c82366c8"
+    },
+    {
+      "step": "Lender 3 claims 12877600 base units for loan #7",
+      "hash": "605ebce0f3d76f67f50ca3442315732ed73212bb0271df8a89fe118e3bac93c1",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/605ebce0f3d76f67f50ca3442315732ed73212bb0271df8a89fe118e3bac93c1"
+    },
+    {
+      "step": "Submit VRM report for loan #7, day 1797811200",
+      "hash": "9c3f0e560c7bd845db8ec5662b7991b558ce5dff1a8c794dd7d8521903c36d26",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9c3f0e560c7bd845db8ec5662b7991b558ce5dff1a8c794dd7d8521903c36d26"
+    },
+    {
+      "step": "Submit VRM report for loan #7, day 1797897600",
+      "hash": "4739c158843f7a62d7eecb724a22c5fcc6d1470ef1fe8c8cdeaf66765d5b316a",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4739c158843f7a62d7eecb724a22c5fcc6d1470ef1fe8c8cdeaf66765d5b316a"
+    },
+    {
+      "step": "Submit VRM report for loan #7, day 1797984000",
+      "hash": "254906297761c1bca32e2875106a9804ae813e224fabf180eefc6122827da492",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/254906297761c1bca32e2875106a9804ae813e224fabf180eefc6122827da492"
+    },
+    {
+      "step": "Submit VRM report for loan #7, day 1798070400",
+      "hash": "1571a2ecfc6530d3d8ff0fb9f894f92a08935b34cdd89000f392b8699267977b",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1571a2ecfc6530d3d8ff0fb9f894f92a08935b34cdd89000f392b8699267977b"
+    },
+    {
+      "step": "Submit VRM report for loan #7, day 1798156800",
+      "hash": "6b3150422ed6ba6c7a0970e3b3f845038cea486e573ce4a44bd19bdfe9f2071b",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6b3150422ed6ba6c7a0970e3b3f845038cea486e573ce4a44bd19bdfe9f2071b"
+    },
+    {
+      "step": "Create E2E loan #8",
+      "hash": "e17a5a65cae296e545b4050c52c07e3a4c90e8faddf537c5135c19a38b08f3c9",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e17a5a65cae296e545b4050c52c07e3a4c90e8faddf537c5135c19a38b08f3c9"
+    },
+    {
+      "step": "Lender 1 contributes to loan #8",
+      "hash": "727229611e57e2130318f0949331c6b55093bc73eceaad6c27440f1bc5362199",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/727229611e57e2130318f0949331c6b55093bc73eceaad6c27440f1bc5362199"
+    },
+    {
+      "step": "Lender 2 contributes to loan #8",
+      "hash": "36d69e0eefb04e5f87f5cceeb9d76bbafe8e2b74ee406a0659d9c19ee70b15db",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/36d69e0eefb04e5f87f5cceeb9d76bbafe8e2b74ee406a0659d9c19ee70b15db"
+    },
+    {
+      "step": "Lender 3 contributes to loan #8",
+      "hash": "e35a01b2bb50bedd8c27ee3da285f6f6fa1bc4d259c49d197ac5da222dbe6f01",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e35a01b2bb50bedd8c27ee3da285f6f6fa1bc4d259c49d197ac5da222dbe6f01"
+    },
+    {
+      "step": "Disburse loan #8 to supplier",
+      "hash": "6844559c761ef617c6af2fc26e2a25c5998d0655fa1beb27e23f607d22642af8",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6844559c761ef617c6af2fc26e2a25c5998d0655fa1beb27e23f607d22642af8"
+    },
+    {
+      "step": "Activate loan #8 with 21-day VRM backfill",
+      "hash": "584a010077371ef955164c64a1e5d859f033489f61b5b70ca67513f607c2eb57",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/584a010077371ef955164c64a1e5d859f033489f61b5b70ca67513f607c2eb57"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1796601600",
+      "hash": "b39b6276fd0f17c8f11f9da67e34869ddf3c33f108e3c6d2017c9c15b875e9cc",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b39b6276fd0f17c8f11f9da67e34869ddf3c33f108e3c6d2017c9c15b875e9cc"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1796688000",
+      "hash": "bf4364eafa4dbd7b9ef0b577b842d78250c84bf64d9895967af2d0fe133b19dd",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/bf4364eafa4dbd7b9ef0b577b842d78250c84bf64d9895967af2d0fe133b19dd"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1796774400",
+      "hash": "5c8968de961f97444914f03bdcb9dd0c7926e6a0ae463789b0ec0e26a96d94f9",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5c8968de961f97444914f03bdcb9dd0c7926e6a0ae463789b0ec0e26a96d94f9"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1796860800",
+      "hash": "a6dfa609af7b0d811995762c82024fdc47c9ae6b5a6b36cb9d5d076da5f5e12e",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a6dfa609af7b0d811995762c82024fdc47c9ae6b5a6b36cb9d5d076da5f5e12e"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1796947200",
+      "hash": "9bc38d594821ccfe63238df36f64e6538a8a77b10c2f2d77c92db28dcfa17400",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9bc38d594821ccfe63238df36f64e6538a8a77b10c2f2d77c92db28dcfa17400"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1797033600",
+      "hash": "15e8dcbe51f3577d9c91a34bf259cad7de7a2614e3357203ef3a0e0d967369e0",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/15e8dcbe51f3577d9c91a34bf259cad7de7a2614e3357203ef3a0e0d967369e0"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1797120000",
+      "hash": "e4b2109d3e3a9e830cdcb30347bf2f921168c56c2b42c1a81647ca3cdd38c533",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e4b2109d3e3a9e830cdcb30347bf2f921168c56c2b42c1a81647ca3cdd38c533"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1797206400",
+      "hash": "e9b57b0b495692497f0e3ab5a94286e46fa8c1a72ba48328acc2b1dc8e821ffa",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e9b57b0b495692497f0e3ab5a94286e46fa8c1a72ba48328acc2b1dc8e821ffa"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1797292800",
+      "hash": "a799f77c695e4f5058a73b3b5ccaa136bf569e71ac4c00b4faf8327f0bf66e20",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a799f77c695e4f5058a73b3b5ccaa136bf569e71ac4c00b4faf8327f0bf66e20"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1797379200",
+      "hash": "d3bf902d904c9455e769001b6bbdf9e09679bb82447b39b09ef539d4f40e0d3d",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d3bf902d904c9455e769001b6bbdf9e09679bb82447b39b09ef539d4f40e0d3d"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1797465600",
+      "hash": "4914bfd5b9885c86624f85639a0d623d6aa9b7ae88c15fe921be1474039c9307",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4914bfd5b9885c86624f85639a0d623d6aa9b7ae88c15fe921be1474039c9307"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1797552000",
+      "hash": "22738e81eafdad88933d23de5a2e97103f383b6b753388b725496bdc4bf8b625",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/22738e81eafdad88933d23de5a2e97103f383b6b753388b725496bdc4bf8b625"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1797638400",
+      "hash": "25e4b92b1c5197414377c92ad89d83e34cf75e5cb04149df2f9b626d631da125",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/25e4b92b1c5197414377c92ad89d83e34cf75e5cb04149df2f9b626d631da125"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1797724800",
+      "hash": "12931df4e686a9d89d1ebea2fce59cd7e04b6ed6dafdfdbcdb87325eb17ba6e9",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/12931df4e686a9d89d1ebea2fce59cd7e04b6ed6dafdfdbcdb87325eb17ba6e9"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1797811200",
+      "hash": "f3696ba566f5df64e5713bb2274694a91121e42ad0ae974e84d2a66f861276de",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f3696ba566f5df64e5713bb2274694a91121e42ad0ae974e84d2a66f861276de"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1797897600",
+      "hash": "07873ed1e2bff267cc79759f01568ff04f465f29c61065cf428907af4f00e168",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/07873ed1e2bff267cc79759f01568ff04f465f29c61065cf428907af4f00e168"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1797984000",
+      "hash": "d937cf859968a0e61cd21f495742eb067f52ead4573fa22a158ec8d2926587c9",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d937cf859968a0e61cd21f495742eb067f52ead4573fa22a158ec8d2926587c9"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1798070400",
+      "hash": "cb85bf93b5736ef0f6f216c4b73a108ca7603187690a356c01a3f5b63cc568e8",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/cb85bf93b5736ef0f6f216c4b73a108ca7603187690a356c01a3f5b63cc568e8"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1798156800",
+      "hash": "4b767e65ce2c19ad22abb06f8425bdbf642df6926339c777c4e6c763c9697866",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4b767e65ce2c19ad22abb06f8425bdbf642df6926339c777c4e6c763c9697866"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1798243200",
+      "hash": "8f63bd5bb8e3a106eff9d880973d80012c623190eab77ce712a7972c4012a546",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8f63bd5bb8e3a106eff9d880973d80012c623190eab77ce712a7972c4012a546"
+    },
+    {
+      "step": "Submit VRM report for loan #8, day 1798329600",
+      "hash": "d6cf9be545322e061f8f083150e8616d514c0c608e3cbf279e43b643dd5c4cb6",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d6cf9be545322e061f8f083150e8616d514c0c608e3cbf279e43b643dd5c4cb6"
+    },
+    {
+      "step": "Close and invoice week 1796601600 for loan #8",
+      "hash": "94cc6994cfdbdec68e80c3933f2f430efd00176321cf0177c3b84eacf7940ca8",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/94cc6994cfdbdec68e80c3933f2f430efd00176321cf0177c3b84eacf7940ca8"
+    },
+    {
+      "step": "Operator pays 62500000 base units for loan #8",
+      "hash": "bf2c1301bb5dcd9ea97cd552b35bc76d5a4448958a9bbc7b724da682beac4773",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/bf2c1301bb5dcd9ea97cd552b35bc76d5a4448958a9bbc7b724da682beac4773"
+    },
+    {
+      "step": "Lender 1 claims 12500000 base units for loan #8",
+      "hash": "a45178ed33542e929b7517ee0a8c234021cb8880c9e2d853a403dfb0c4d7bf2e",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a45178ed33542e929b7517ee0a8c234021cb8880c9e2d853a403dfb0c4d7bf2e"
+    },
+    {
+      "step": "Lender 2 claims 25000000 base units for loan #8",
+      "hash": "f475f38e42b4ba0d5b6f717ce56e439a342f29a313bd21c5de68bb5ccbab0f31",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f475f38e42b4ba0d5b6f717ce56e439a342f29a313bd21c5de68bb5ccbab0f31"
+    },
+    {
+      "step": "Lender 3 claims 25000000 base units for loan #8",
+      "hash": "dc24e096d6a551d8c3d0c4f30d23e5fe9daca35553611556ec94d0ade7be15f9",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/dc24e096d6a551d8c3d0c4f30d23e5fe9daca35553611556ec94d0ade7be15f9"
+    },
+    {
+      "step": "Create E2E loan #9",
+      "hash": "6ae50962ed6d13f5fdc270b69ebb3b01dc808b271438718da8103d95a54d7a03",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6ae50962ed6d13f5fdc270b69ebb3b01dc808b271438718da8103d95a54d7a03"
+    },
+    {
+      "step": "Lender 1 contributes to loan #9",
+      "hash": "74e266c2842f2b93509923c6de3c7935e8eab82b06494087260d821d9ae10775",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/74e266c2842f2b93509923c6de3c7935e8eab82b06494087260d821d9ae10775"
+    },
+    {
+      "step": "Lender 2 contributes to loan #9",
+      "hash": "7c712f30610eb2be0d2834d11f0cb1aa269926d713440d6bcbb5e2ddda6b68a0",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7c712f30610eb2be0d2834d11f0cb1aa269926d713440d6bcbb5e2ddda6b68a0"
+    },
+    {
+      "step": "Lender 3 contributes to loan #9",
+      "hash": "57454a48efc1b6beef1919695565d6495252c666eab6252924bea33a054db0e0",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/57454a48efc1b6beef1919695565d6495252c666eab6252924bea33a054db0e0"
+    },
+    {
+      "step": "Disburse loan #9 to supplier",
+      "hash": "6aebb6f52af85d6a34204ec476cad139f4b2a23808e176679a9120d30c7efeff",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6aebb6f52af85d6a34204ec476cad139f4b2a23808e176679a9120d30c7efeff"
+    },
+    {
+      "step": "Activate loan #9 with 21-day VRM backfill",
+      "hash": "f1d36470d87d5b995acbcd161c3d905c55ec5d6aa2c7cd69b90ceacb1f75c11c",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f1d36470d87d5b995acbcd161c3d905c55ec5d6aa2c7cd69b90ceacb1f75c11c"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1796601600",
+      "hash": "361c5d372d3f9082632447fe35b27d50675419dcb29ac7389d89b82f2173d16c",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/361c5d372d3f9082632447fe35b27d50675419dcb29ac7389d89b82f2173d16c"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1796688000",
+      "hash": "997df35e4f15bbbdc15a5e314a24178b59d0a79699f3718e6d41c21291e239d4",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/997df35e4f15bbbdc15a5e314a24178b59d0a79699f3718e6d41c21291e239d4"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1796774400",
+      "hash": "f7e98d027ac0cf7114352fd7a52e6ee8f9e691c467a316fc836b8108affde596",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f7e98d027ac0cf7114352fd7a52e6ee8f9e691c467a316fc836b8108affde596"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1796860800",
+      "hash": "91a25b20a68e83680e7c4badb22acb935160460ea4d5290e8baa6f8ce9c69598",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/91a25b20a68e83680e7c4badb22acb935160460ea4d5290e8baa6f8ce9c69598"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1796947200",
+      "hash": "1644d1c6552ac714ca06c94dfad8a8411ca106bae168d5f3bac11a4629c9017b",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1644d1c6552ac714ca06c94dfad8a8411ca106bae168d5f3bac11a4629c9017b"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1797033600",
+      "hash": "d6d4a15629ab3f6c86b3a784cbfece041a76d5f36262557dc10ff8c657b86c31",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d6d4a15629ab3f6c86b3a784cbfece041a76d5f36262557dc10ff8c657b86c31"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1797120000",
+      "hash": "1e18d8b733ca9cbda7f5f14df17e943882cacaa2dd1a465cb1ebdcd2ed49bc80",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1e18d8b733ca9cbda7f5f14df17e943882cacaa2dd1a465cb1ebdcd2ed49bc80"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1797206400",
+      "hash": "d64011026f1efb3b5f5a8f081af107a93b0fd594c37c85b8a67932a6148cacdd",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d64011026f1efb3b5f5a8f081af107a93b0fd594c37c85b8a67932a6148cacdd"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1797292800",
+      "hash": "3343b6028bcbb3e3b0913c4c7921bd83c74ece582f1559928710f3814c96b1c7",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3343b6028bcbb3e3b0913c4c7921bd83c74ece582f1559928710f3814c96b1c7"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1797379200",
+      "hash": "f6a47c085216d656b16da9b2216acc1b243bee0fcae1aaa133ceb6b3ad630628",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f6a47c085216d656b16da9b2216acc1b243bee0fcae1aaa133ceb6b3ad630628"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1797465600",
+      "hash": "2e802953b8b72ddd7a7d3d86f66bb6b639d483353c71d8c110e650f4e1f651d3",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/2e802953b8b72ddd7a7d3d86f66bb6b639d483353c71d8c110e650f4e1f651d3"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1797552000",
+      "hash": "02ea5bf1ca9ef2fdae112ebce306ad0969996ddf24f86693d3957dfc9cba62ad",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/02ea5bf1ca9ef2fdae112ebce306ad0969996ddf24f86693d3957dfc9cba62ad"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1797638400",
+      "hash": "f2de7b9a50e44f4fc4e06f7a08d80a0a29a901a798fa4761da6b603125756672",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f2de7b9a50e44f4fc4e06f7a08d80a0a29a901a798fa4761da6b603125756672"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1797724800",
+      "hash": "197c2e421cf98131ab9f6d3d9d0124f04b98b50602121da94e6a22ecc9f51fd1",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/197c2e421cf98131ab9f6d3d9d0124f04b98b50602121da94e6a22ecc9f51fd1"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1797811200",
+      "hash": "9a02cdf074ec1c6115253bf0150640f663976304d2bcf5cb676708bfa042be17",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9a02cdf074ec1c6115253bf0150640f663976304d2bcf5cb676708bfa042be17"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1797897600",
+      "hash": "555513f0734881490d4fa2297a8687c3d2bf5e1c84587570143e97797069c636",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/555513f0734881490d4fa2297a8687c3d2bf5e1c84587570143e97797069c636"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1797984000",
+      "hash": "b71bb62e1cc581d26b0c3acf787fbd463ace5d65f86e67aec4300513fb09702c",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b71bb62e1cc581d26b0c3acf787fbd463ace5d65f86e67aec4300513fb09702c"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1798070400",
+      "hash": "7646c03feb032f0c84d5f9e963c929cf042cbab47bcfe2acb7ff38e9747f0547",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7646c03feb032f0c84d5f9e963c929cf042cbab47bcfe2acb7ff38e9747f0547"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1798156800",
+      "hash": "74bb6c03c8de85ea226641336f44e44c0734c6dab0f89616c47d4e50f6499f46",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/74bb6c03c8de85ea226641336f44e44c0734c6dab0f89616c47d4e50f6499f46"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1798243200",
+      "hash": "2955d8a8a578b992ee653a9bc975d5a718aebca598a48cc8830711caaacb3aa3",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/2955d8a8a578b992ee653a9bc975d5a718aebca598a48cc8830711caaacb3aa3"
+    },
+    {
+      "step": "Submit VRM report for loan #9, day 1798329600",
+      "hash": "a018ff90775548dc31bba17fc09b36da32becd06adac239713b1199427e15f31",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a018ff90775548dc31bba17fc09b36da32becd06adac239713b1199427e15f31"
+    },
+    {
+      "step": "Close and invoice week 1796601600 for loan #9",
+      "hash": "c896d5e29a8b7648930c65b1b384b931fa1c0b5f1933e1b838ee6b33685c6474",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c896d5e29a8b7648930c65b1b384b931fa1c0b5f1933e1b838ee6b33685c6474"
+    },
+    {
+      "step": "Operator pays 62500000 base units for loan #9",
+      "hash": "3871957027237bacc20f159a0387bb4668eefff09f114cb5a63501a8d22fa38f",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3871957027237bacc20f159a0387bb4668eefff09f114cb5a63501a8d22fa38f"
+    },
+    {
+      "step": "Lender 1 claims 12500000 base units for loan #9",
+      "hash": "c5f4cefd4c684c123bc41bb249c2991c3680590bb42160ac679bf37b100a906c",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c5f4cefd4c684c123bc41bb249c2991c3680590bb42160ac679bf37b100a906c"
+    },
+    {
+      "step": "Lender 2 claims 25000000 base units for loan #9",
+      "hash": "2fedf7fb4369389aa3c23623d90bfa5420d5f89205568b3b92d82990a4cb4809",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/2fedf7fb4369389aa3c23623d90bfa5420d5f89205568b3b92d82990a4cb4809"
+    },
+    {
+      "step": "Lender 3 claims 25000000 base units for loan #9",
+      "hash": "cd884c31ccdfa096d7140c5b6d34f63ad4077828d142e1854580ff9122dc3f49",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/cd884c31ccdfa096d7140c5b6d34f63ad4077828d142e1854580ff9122dc3f49"
+    },
+    {
+      "step": "Create E2E loan #10",
+      "hash": "ad90a313816cabeb81f2b91efcfa6bd2efa2f4992dd8d364c74c79ff4669d8e7",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ad90a313816cabeb81f2b91efcfa6bd2efa2f4992dd8d364c74c79ff4669d8e7"
+    },
+    {
+      "step": "Lender 1 contributes to loan #10",
+      "hash": "12ce59b9b1b6f9e11c580c1f187336bfe5afad2b803f57f4f281e43296f97410",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/12ce59b9b1b6f9e11c580c1f187336bfe5afad2b803f57f4f281e43296f97410"
+    },
+    {
+      "step": "Lender 2 contributes to loan #10",
+      "hash": "59a8cf6932dda5bbf3a3bce2fd546a94af7446ccf404db94f51631d729cc0fcd",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/59a8cf6932dda5bbf3a3bce2fd546a94af7446ccf404db94f51631d729cc0fcd"
+    },
+    {
+      "step": "Lender 3 contributes to loan #10",
+      "hash": "bfc381dac94a186b98f46ee634b1a8bbf57a480fd79e5cedfe4544146a690257",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/bfc381dac94a186b98f46ee634b1a8bbf57a480fd79e5cedfe4544146a690257"
+    },
+    {
+      "step": "Disburse loan #10 to supplier",
+      "hash": "052c8349de6fb726f012312e6b075bf5af62a1e8f83debe06c978b7c6dacfffa",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/052c8349de6fb726f012312e6b075bf5af62a1e8f83debe06c978b7c6dacfffa"
+    },
+    {
+      "step": "Activate loan #10 with 21-day VRM backfill",
+      "hash": "5ae1e23e5b92e290f559e2b4027dc868d881f0d56725338d72aeb365f0e84505",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5ae1e23e5b92e290f559e2b4027dc868d881f0d56725338d72aeb365f0e84505"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1796601600",
+      "hash": "8d1353b5d42df04d4b556716e9151ca0323eea443585658f6caad1b0bc76aee1",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8d1353b5d42df04d4b556716e9151ca0323eea443585658f6caad1b0bc76aee1"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1796688000",
+      "hash": "a70c089f7887679c788f721c2d662ae16b2a1f8a65aa851ad2d80cc56c3bad7d",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a70c089f7887679c788f721c2d662ae16b2a1f8a65aa851ad2d80cc56c3bad7d"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1796774400",
+      "hash": "a9f51c23e52daa9eeb5ef6cfb82c7b176ef193431f39d35770b6bf9065da380f",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a9f51c23e52daa9eeb5ef6cfb82c7b176ef193431f39d35770b6bf9065da380f"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1796860800",
+      "hash": "3c357486ea64e2a19c8a026e9513b652a2b33dfd03cd181a27c1990f37fa6fff",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3c357486ea64e2a19c8a026e9513b652a2b33dfd03cd181a27c1990f37fa6fff"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1796947200",
+      "hash": "98e38eadd3d77b35900b305cfb699d403dae7ea525ada645ce498fd3d5903d78",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/98e38eadd3d77b35900b305cfb699d403dae7ea525ada645ce498fd3d5903d78"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1797033600",
+      "hash": "d190ad99e87bb3106dc63b34309afb88485a6f940392f87d10e47c4d951cbdbf",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d190ad99e87bb3106dc63b34309afb88485a6f940392f87d10e47c4d951cbdbf"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1797120000",
+      "hash": "483e5798aea7c2bb794c591b1739b60028ec9e7393edc0e336f5d2c92156924c",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/483e5798aea7c2bb794c591b1739b60028ec9e7393edc0e336f5d2c92156924c"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1797206400",
+      "hash": "b17f596dd4db419730ec38f54ba8f7f93936f61101a94c11675295b2ef060282",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b17f596dd4db419730ec38f54ba8f7f93936f61101a94c11675295b2ef060282"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1797292800",
+      "hash": "7628e40a311f1484b24f79bf572b6ca8f735a55b7b2dceb8d9bf7abe7b2633a7",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7628e40a311f1484b24f79bf572b6ca8f735a55b7b2dceb8d9bf7abe7b2633a7"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1797379200",
+      "hash": "099a723316f14cb3a93d3dde5358ebb849cfad9736298e9ca0a6330a45621018",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/099a723316f14cb3a93d3dde5358ebb849cfad9736298e9ca0a6330a45621018"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1797465600",
+      "hash": "b8ce219edb412164bbad039e06a73368c63d3eccbe67dfb771e2cc36118fe877",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b8ce219edb412164bbad039e06a73368c63d3eccbe67dfb771e2cc36118fe877"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1797552000",
+      "hash": "07a633b957f886fe5d864afeef6361db4e278fa9a7d0914743ccb26813a9c452",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/07a633b957f886fe5d864afeef6361db4e278fa9a7d0914743ccb26813a9c452"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1797638400",
+      "hash": "309127c855234182a8754bfde7d84e774181bf4c506d4b66ac93aab754f04a30",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/309127c855234182a8754bfde7d84e774181bf4c506d4b66ac93aab754f04a30"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1797724800",
+      "hash": "7209df3764fadb08bd93126e84db17fea8126fbf50362e61ddbf12c79195ebbf",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7209df3764fadb08bd93126e84db17fea8126fbf50362e61ddbf12c79195ebbf"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1797811200",
+      "hash": "add8b1ac8bf5a8f9d8031ff0cc4ebecf74d2ce195297b92282d6996f1dfafa2e",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/add8b1ac8bf5a8f9d8031ff0cc4ebecf74d2ce195297b92282d6996f1dfafa2e"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1797897600",
+      "hash": "e9e99a86817bf3a6875687f30731e4e998833e4175291ea663fff0924b9608de",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e9e99a86817bf3a6875687f30731e4e998833e4175291ea663fff0924b9608de"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1797984000",
+      "hash": "fe1571b85f5d364f41e674b60ab1d3120a8d11dfea943da7034ad2be7a52e5fa",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fe1571b85f5d364f41e674b60ab1d3120a8d11dfea943da7034ad2be7a52e5fa"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1798070400",
+      "hash": "4f4aca27de290d8212e1d84194fa51398e98017a34200c2d3aab0dcbd56badef",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/4f4aca27de290d8212e1d84194fa51398e98017a34200c2d3aab0dcbd56badef"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1798156800",
+      "hash": "2d443763bf7e2331fec03058a29909a7d8fd0cef2358cec6c6f1d7020e4d1f92",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/2d443763bf7e2331fec03058a29909a7d8fd0cef2358cec6c6f1d7020e4d1f92"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1798243200",
+      "hash": "12bb2e67f19467ea57692b3c1f7dae07f787c7b01e1b009be37355c001df143b",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/12bb2e67f19467ea57692b3c1f7dae07f787c7b01e1b009be37355c001df143b"
+    },
+    {
+      "step": "Submit VRM report for loan #10, day 1798329600",
+      "hash": "8319357e31a6770ceaa5d83f0c7673485bfdd6911eeeefd3b4d385e0b911a30a",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8319357e31a6770ceaa5d83f0c7673485bfdd6911eeeefd3b4d385e0b911a30a"
+    },
+    {
+      "step": "Close and invoice week 1796601600 for loan #10",
+      "hash": "38cf2965ed8366d223cd3338764dba8fac43c4d33052f7b9e8f6c236ce801047",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/38cf2965ed8366d223cd3338764dba8fac43c4d33052f7b9e8f6c236ce801047"
+    },
+    {
+      "step": "Operator pays 62500000 base units for loan #10",
+      "hash": "299a9dab52f54fc1a3b01a5055c2812b83b008d37aa005dcceda97a6fc221641",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/299a9dab52f54fc1a3b01a5055c2812b83b008d37aa005dcceda97a6fc221641"
+    },
+    {
+      "step": "Lender 1 claims 12500000 base units for loan #10",
+      "hash": "593a97fddb8231b3a8055253df2e416ccfc4b2f9d9a120e5194e7a0340547c90",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/593a97fddb8231b3a8055253df2e416ccfc4b2f9d9a120e5194e7a0340547c90"
+    },
+    {
+      "step": "Lender 2 claims 25000000 base units for loan #10",
+      "hash": "f575b83d35332d08fdad2f69db24382ec1b447bca3f5322d4930eab678d82483",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f575b83d35332d08fdad2f69db24382ec1b447bca3f5322d4930eab678d82483"
+    },
+    {
+      "step": "Lender 3 claims 25000000 base units for loan #10",
+      "hash": "7bfef59d56eef71867e3ccd0f6781c304999007c5ef5630d2b1c5c7c623b3d73",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7bfef59d56eef71867e3ccd0f6781c304999007c5ef5630d2b1c5c7c623b3d73"
     }
   ],
   "loans": {
@@ -335,11 +915,31 @@
     "6": {
       "vrmSiteId": "209689",
       "createTx": "7feabb20796cf62af178a8f23c8e94e9aa535111b8d896fba15b6e57a0535b04"
+    },
+    "7": {
+      "vrmSiteId": "1089342",
+      "createTx": "6cf7d4c8729ee2a7317a7d02e8e3de66afae5aa73fb55b5d930d8cef077b32f9",
+      "dataSource": "simulation"
+    },
+    "8": {
+      "vrmSiteId": "1089342",
+      "createTx": "e17a5a65cae296e545b4050c52c07e3a4c90e8faddf537c5135c19a38b08f3c9",
+      "dataSource": "simulation"
+    },
+    "9": {
+      "vrmSiteId": "1089340",
+      "createTx": "6ae50962ed6d13f5fdc270b69ebb3b01dc808b271438718da8103d95a54d7a03",
+      "dataSource": "simulation"
+    },
+    "10": {
+      "vrmSiteId": "1089341",
+      "createTx": "ad90a313816cabeb81f2b91efcfa6bd2efa2f4992dd8d364c74c79ff4669d8e7",
+      "dataSource": "simulation"
     }
   },
   "verification": {
-    "loanId": "6",
-    "reportCount": 14,
+    "loanId": "10",
+    "reportCount": 21,
     "weekCount": 1,
     "contributions": [
       "10000000",
@@ -353,6 +953,7 @@
     ],
     "totalPaid": "62500000",
     "totalClaimed": "62500000",
-    "verifiedAt": "2026-12-24T07:59:27.920Z"
+    "verifiedAt": "2026-12-28T08:12:17.756Z",
+    "dataSource": "simulation"
   }
 }

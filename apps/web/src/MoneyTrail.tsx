@@ -15,6 +15,8 @@ const loanId = (evidence.transactions as EvidenceTransaction[]).reduce<string | 
 
 const transactions = (evidence.transactions as EvidenceTransaction[])
   .filter((transaction) => transaction.step.includes(`loan #${loanId}`));
+const dataSource = (evidence.loans as Record<string, { dataSource?: "vrm" | "simulation" } | undefined>)[loanId]?.dataSource
+  ?? (evidence.verification as { dataSource?: "vrm" | "simulation" } | undefined)?.dataSource ?? "vrm";
 
 const groups = {
   funding: transactions.filter((transaction) => /Create E2E|contributes/.test(transaction.step)),
@@ -46,7 +48,7 @@ export function MoneyTrail() {
     <div className="money-trail">
       <div className="money-heading">
         <div><p className="eyebrow">Follow the money</p><h2>A completed loan, transaction by transaction</h2></div>
-        <span>Stellar testnet · Loan #{loanId} · Test USDC · Victron demo data</span>
+        <span>Stellar testnet · Loan #{loanId} · Test USDC · {dataSource === "simulation" ? "Synthetic VRM data" : "Victron demo data"}</span>
       </div>
       <div className="money-summary" aria-label={`Loan ${loanId} summary`}>
         <div><small>Principal</small><strong>{formatToken("50000000")} USDC</strong></div>
@@ -70,7 +72,7 @@ export function MoneyTrail() {
       <MoneyGroup title="Week closes and invoices" records={groups.closes} />
       <MoneyGroup title="Explicit operator payment · 6.25 USDC" records={groups.payment} />
       <MoneyGroup title="Available shares claimed by all three lenders" records={groups.claims} />
-      <p className="money-note">This historical testnet loan is separate from the illustrative 40 kWh example above.</p>
+      <p className="money-note">This {dataSource === "simulation" ? "synthetic" : "historical"} testnet loan is separate from the illustrative 40 kWh example above.</p>
     </div>
   );
 }

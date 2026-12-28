@@ -32,6 +32,16 @@ Debug ports bind to `127.0.0.1` only. The loggers communicate with their simulat
 
 Register the ID printed by the **logger**, not the simulator's separate unique ID.
 
+## Current registered sites
+
+| Kiosk | VRM site ID | Logger portal ID |
+| --- | --- | --- |
+| Nakuru | `1089342` | `02424c554101` |
+| Kogelo | `1089340` | `02424c554102` |
+| Mto wa Mbu | `1089341` | `02424c554103` |
+
+The numeric site IDs are public configuration values. The access token is secret and is not stored in the repository.
+
 ## Connect Light Up Africa
 
 Create a personal access token in VRM under **Preferences → Integrations → Access tokens**. Put it in `.env.testnet.local` through your secret-handling process:
@@ -45,13 +55,24 @@ VRM_DEMO_SITES=replace_with_registered_site_ids
 
 `VRM_DEMO_SITES` is a comma-separated list of the numeric VRM installation IDs for Nakuru, Kogelo, and Mto wa Mbu, in that order. The production token reader works with synthetic installations because the telemetry arrives through the real VRM API. Do not enable this configuration for mainnet.
 
-After the token and site IDs are configured, seed the three clearly labelled synthetic loans:
+After the token and site IDs are configured, backfill the synthetic histories and verify all three API connections:
 
 ```sh
-VRM_DATA_SOURCE=simulation npm run seed
+npm run simulation:backfill
+npm run simulation:verify
 ```
 
-Existing loans remain `vrm`. The `data_source` value is stored with each new loan and displayed as **Synthetic demo** in the marketplace and loan pages.
+The backfill writes timestamped 15-minute energy deltas in four-day chunks. It is idempotent and can be run again to fill missing days. To reproduce the verified 21-day histories used by the current demo, run `npm run simulation:backfill -- 21`.
+
+Run each complete lifecycle with its explicit simulation label:
+
+```sh
+VRM_DATA_SOURCE=simulation E2E_DATA_SOURCE=simulation E2E_VRM_SITE_ID=1089342 E2E_BACKFILL_DAYS=21 npm run e2e
+VRM_DATA_SOURCE=simulation E2E_DATA_SOURCE=simulation E2E_VRM_SITE_ID=1089340 E2E_BACKFILL_DAYS=21 npm run e2e
+VRM_DATA_SOURCE=simulation E2E_DATA_SOURCE=simulation E2E_VRM_SITE_ID=1089341 E2E_BACKFILL_DAYS=21 npm run e2e
+```
+
+The current verified loans are Nakuru `#8`, Kogelo `#9`, and Mto wa Mbu `#10`. Each has 21 reports, 62,500,000 paid base units, and 62,500,000 claimed base units. Existing loans remain `vrm`. The `data_source` value is stored with each new loan and displayed as **Synthetic demo** in the marketplace and loan pages.
 
 ## Stop or reset
 
