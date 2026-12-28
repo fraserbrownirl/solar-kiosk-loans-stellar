@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api.js";
 import "./victron-proof.css";
 
-// Earlier reports counted battery and grid energy as solar. They are permanent on Stellar.
+// Earlier reports counted battery and grid energy as solar. They stay in Stellar’s history.
 const SOLAR_ONLY_SINCE = Date.UTC(2026, 11, 28, 10) / 1000;
 
 const sum = (readings: number[]) =>
@@ -108,15 +108,15 @@ export function VictronProof({
           {liveTotal > recordedTotal && (
             <p className="proof-note">
               Victron now shows more solar for this day than was signed. That happens when a system
-              sends more data after its report. Reports on Stellar can’t be edited, so the
+              sends more data after its report. What was signed stays public on Stellar, so the
               difference stays visible here.
             </p>
           )}
           {liveTotal < recordedTotal && report.submitted_at < SOLAR_ONLY_SINCE && (
             <p className="proof-note">
               This report was signed before we fixed our reader, which counted battery and grid
-              energy as solar. Reports on Stellar can’t be edited, so the difference stays visible
-              here.
+              energy as solar. What was signed stays public on Stellar, so the difference stays
+              visible here.
             </p>
           )}
           <svg
