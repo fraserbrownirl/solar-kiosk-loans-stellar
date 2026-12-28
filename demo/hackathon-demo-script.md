@@ -1,12 +1,12 @@
 # Light Up Africa — hackathon demo script
 
 **Video:** `demo/testnet-demo.mp4`  
-**Duration:** 4 minutes 32 seconds<br>
+**Duration:** 4 minutes 34 seconds<br>
 **Format:** 1440 × 810, H.264 with burned-in captions and a synthetic voice-over.
 **Audience:** Stellar Hacks: Full Orbit judges  
 **Source requirements:** [Official hackathon rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules)
 
-The official rules make the demo video optional. This cut prioritizes the scoring criteria: working product, innovation, market fit, and code quality. All product claims are tied to the running app, public repository, or stored Stellar testnet evidence. The animated marketplace map is identified as a simulation. The three named kiosks are synthetic installations in real places and are labelled as such; their loans #8–10 completed the full cycle on Stellar testnet with our own test wallets, and #12–14 are open for funding. Loan #11 uses real readings from a public Victron demo system. Mainnet is described as pending.
+The official rules make the demo video optional. This cut prioritizes the scoring criteria: working product, innovation, market fit, and code quality. All product claims are tied to the running app, public repository, or stored Stellar testnet evidence. The animated marketplace map is identified as a simulation. The three named kiosks are synthetic installations in real places and are labelled as such; their loans #15–17 completed the full cycle on Stellar testnet with our own test wallets, and #12–14 are open for funding on the same 10% terms. Loan #11 uses real readings from a public Victron demo system. Mainnet is described as pending.
 
 ## Scene 1a — Title and proposition
 
@@ -42,7 +42,7 @@ Crowdfunding works best when supporters can see and connect progress to their fu
 
 ## Scene 3 — The kiosks
 
-**Visual:** Marketplace, newest loans first. Hold on the three named synthetic kiosks: Mto wa Mbu, Kogelo, and Nakuru, each open for funding with a 10% return and a “Synthetic demo” badge.
+**Visual:** Marketplace, loans open for funding first. Hold on the three named synthetic kiosks: Mto wa Mbu, Kogelo, and Nakuru, each open for funding with a 10% return and a “Synthetic demo” badge.
 
 **Narration:**
 
@@ -50,7 +50,7 @@ Every kiosk is its own investment. Here are three example sites: Nakuru and Koge
 
 ## Scene 3b — Follow one kiosk: the village
 
-**Visual:** Loan #9, Kogelo. Click “See Kogelo on Google Maps” at the top of the page and hold on the satellite view with its pin.
+**Visual:** Loan #17, Kogelo. Click “See Kogelo on Google Maps” at the top of the page and hold on the satellite view with its pin.
 
 **Narration:**
 
@@ -66,7 +66,7 @@ Its simulated readings go through Victron’s real cloud, and anyone can open th
 
 ## Scene 4 — Victron’s data against Stellar’s record
 
-**Visual:** Loan #9, “Victron’s data against Stellar’s record.” Hold on the two totals, the paired hourly bars, and the match badge.
+**Visual:** Loan #17, “Victron’s data against Stellar’s record.” Hold on the two totals, the paired hourly bars, and the match badge.
 
 **Narration:**
 
@@ -74,7 +74,7 @@ Our service reads those figures from Victron, and signs a daily report on Stella
 
 ## Scene 5 — The signed report on Stellar
 
-**Visual:** Stellar Expert, the daily report transaction for loan #9 shown in Scene 4.
+**Visual:** Stellar Expert, the daily report transaction for loan #17 shown in Scene 4.
 
 **Narration:**
 
@@ -82,15 +82,15 @@ This is that signed report on Stellar. The contract multiplies each week’s sol
 
 ## Scene 6 — The operator pays
 
-**Visual:** Loan #9’s paid invoice, then the operator’s payment on Stellar Expert.
+**Visual:** Loan #17’s paid invoice, then the operator’s payment on Stellar Expert.
 
 **Narration:**
 
-The operator’s wallet then paid the bill. Five test USDC borrowed, six point two five repaid. All three lenders claimed their shares.
+The operator’s wallet then paid the bill. Five test USDC borrowed, five point five repaid: the ten percent we promised. All three lenders claimed their shares.
 
 ## Scene 6b — All three kiosks
 
-**Visual:** Marketplace, “Repaid” filter: Nakuru #8, Kogelo #9, and Mto wa Mbu #10.
+**Visual:** Marketplace, “Repaid” filter: Kogelo #17, Mto wa Mbu #16, and Nakuru #15.
 
 **Narration:**
 

@@ -39,6 +39,21 @@ describe("marketplace", () => {
     expect(await screen.findByText("Kibera Solar Hub")).toBeInTheDocument();
   });
 
+  it("lists loans that are open for funding first, then the newest", async () => {
+    vi.mocked(api.loans).mockResolvedValue([
+      loanView({ id: "1", display_name: "Older open kiosk" }),
+      loanView({ id: "2", display_name: "Newer open kiosk" }),
+      loanView({ id: "3", display_name: "Newest repaid kiosk", phase: "Repaid" }),
+    ]);
+    renderPage(<MarketplacePage />);
+    await screen.findByText("Newest repaid kiosk");
+    expect(screen.getAllByText(/ kiosk$/).map((name) => name.textContent)).toEqual([
+      "Newer open kiosk",
+      "Older open kiosk",
+      "Newest repaid kiosk",
+    ]);
+  });
+
   it("filters loans by phase", async () => {
     vi.mocked(api.loans).mockResolvedValue([
       loanView(),

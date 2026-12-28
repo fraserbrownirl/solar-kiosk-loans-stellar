@@ -147,6 +147,11 @@ export class VrmClient {
     });
   }
 
+  /** The account's own token. Without one, the public demo login or the site's share link. */
+  private async siteAuthorization(siteId: string): Promise<string> {
+    return this.productionToken ? this.authorization() : this.publicAuthorization(siteId);
+  }
+
   /** Signs in, or reuses the last sign-in until a minute before it expires. */
   private async session(name: string, path: string, init: RequestInit = {}): Promise<string> {
     const active = this.sessions.get(name);
@@ -174,9 +179,9 @@ export class VrmClient {
     return `Bearer ${body.token}`;
   }
 
-  private async request(path: string, authorization?: string): Promise<Response> {
-    return this.fetchImpl(`${this.baseUrl}${path}`, {
-      headers: { "x-authorization": authorization ?? (await this.authorization()) },
+  private async request(siteId: string, path: string, authorization?: string): Promise<Response> {
+    return this.fetchImpl(`${this.baseUrl}/installations/${encodeURIComponent(siteId)}/${path}`, {
+      headers: { "x-authorization": authorization ?? (await this.siteAuthorization(siteId)) },
       signal: AbortSignal.timeout(30_000),
     });
   }
@@ -193,10 +198,7 @@ export class VrmClient {
       start: String(start),
       end: String(end),
     });
-    const response = await this.request(
-      `/installations/${encodeURIComponent(siteId)}/stats?${query.toString()}`,
-      authorization,
-    );
+    const response = await this.request(siteId, `stats?${query.toString()}`, authorization);
     if (response.status === 204) return null;
     if (!response.ok) throw new Error(`VRM hourly stats failed with HTTP ${response.status}`);
     return (await response.json()) as VrmStatsResponse;
@@ -219,16 +221,14 @@ export class VrmClient {
   }
 
   async overallStats(siteId: string): Promise<Record<string, unknown>> {
-    const response = await this.request(
-      `/installations/${encodeURIComponent(siteId)}/overallstats`,
-    );
+    const response = await this.request(siteId, "overallstats");
     if (!response.ok) throw new Error(`VRM site check failed with HTTP ${response.status}`);
     return (await response.json()) as Record<string, unknown>;
   }
 
   /** Where the installation is, from its GPS or the position set in VRM. */
   async location(siteId: string): Promise<VrmSiteCheck["location"]> {
-    const response = await this.request(`/installations/${encodeURIComponent(siteId)}/widgets/GPS`);
+    const response = await this.request(siteId, "widgets/GPS");
     if (response.status === 204) return null;
     if (!response.ok) throw new Error(`VRM location failed with HTTP ${response.status}`);
     const body = (await response.json()) as {
@@ -251,7 +251,8 @@ export class VrmClient {
 
   async devices(siteId: string): Promise<VrmDevice[]> {
     const response = await this.request(
-      `/installations/${encodeURIComponent(siteId)}/system-overview`,
+      siteId,
+      "system-overview",
       await this.publicAuthorization(siteId),
     );
     if (!response.ok) throw new Error(`VRM device list failed with HTTP ${response.status}`);

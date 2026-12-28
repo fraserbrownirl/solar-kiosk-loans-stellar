@@ -20,6 +20,7 @@ What lenders have to trust:
 
 - **Admins.** They choose the supplier, and can replace it until the money is sent. A dishonest admin could name themselves.
 - **The reporter.** The contract cannot see the solar panels. It accepts any reading up to 1 MWh per hour. Anyone can compare a report with Victron's own figures on the loan page when the site is public.
+- **The link between a loan and its Victron system.** The contract does not store the VRM site ID. An admin sets it, so lenders trust that this is the equipment their loan paid for. The equipment list, location, and Victron dashboard on the loan page help them check.
 - **The operator.** Nothing on-chain forces an operator to pay an invoice. If they stop, lenders carry the loss.
 - **The token issuer.** USDT0's issuer can claw tokens back, including from the contract.
 

@@ -7,7 +7,7 @@ Light Up Africa lets lenders fund solar battery-charging kiosks. An operator rep
 **Try it in one command.** You need Docker, and no wallet, account, or configuration:
 
 ```sh
-git clone https://github.com/fraserbrownirl/solar-kiosk-loans-stellar.git
+git clone --depth 1 https://github.com/fraserbrownirl/solar-kiosk-loans-stellar.git
 cd solar-kiosk-loans-stellar
 docker compose up --build
 ```
@@ -63,11 +63,11 @@ The public source includes the Soroban contract, TypeScript API, PostgreSQL inde
 
 [CI](.github/workflows/ci.yml) runs every test suite, rebuilds the contract and checks that its hash is the deployed one, and starts the demo below. The contract has not had an external audit.
 
-The testnet 5 USDC lifecycle succeeded on loan `#6`: `62,500,000` base units paid and all `62,500,000` base units claimed. Loan `#11` is the current reference run: 14 real daily reports from VRM site `209689`, a 10% fixed return, `55,000,000` base units paid and all `55,000,000` claimed. Loans `#12` (Nakuru), `#13` (Kogelo), and `#14` (Mto wa Mbu) are open for funding on the synthetic kiosks. Seeded loans also exist on VRM demo sites `209689`, `219742`, and `374891`. Synthetic VRM loans `#8`, `#9`, and `#10` each completed 21 reports with `62,500,000` paid and `62,500,000` claimed base units, explicitly marked `dataSource: simulation`. The evidence file links every deployment, contribution, report, invoice, payment, and claim transaction.
+The testnet 5 USDC lifecycle succeeded on loan `#6`: `62,500,000` base units paid and all `62,500,000` base units claimed. Loan `#11` is the current reference run: 14 real daily reports from VRM site `209689`, a 10% fixed return, `55,000,000` base units paid and all `55,000,000` claimed. Loans `#12` (Nakuru), `#13` (Kogelo), and `#14` (Mto wa Mbu) are open for funding on the synthetic kiosks. Seeded loans also exist on VRM demo sites `209689`, `219742`, and `374891`. The same kiosks have also completed the whole cycle at that 10% return, on loans `#15` (Nakuru), `#16` (Mto wa Mbu), and `#17` (Kogelo): 14 reports, `55,000,000` base units paid, and all `55,000,000` claimed on each, explicitly marked `dataSource: simulation`. The reporter read them through the same public Victron links that lenders open. Loans `#8`–`#10` are earlier runs at 25%. The evidence file links every deployment, contribution, report, invoice, payment, and claim transaction.
 
 **Known issue in older loans:** loans `#1`–`#10` were created before the default return changed from 25% to 10%. Reports signed for loans on real Victron sites before `#11` also counted energy from the battery and grid as solar, so they over-state production. The reporter now counts only solar flows (`Pc + Pb + Pg`), and the loan page flags the older reports. A report is final once its week is invoiced, so those figures stay on testnet.
 
-[Watch the narrated testnet demo (4 min 32 s)](demo/testnet-demo.mp4) and [read or edit its script](demo/hackathon-demo-script.md). The video covers the energy-to-repayment mechanism, why kiosks need finance, one synthetic kiosk (Kogelo, loan #9) followed from its village and shared Victron dashboard to its signed report and the operator’s payment on Stellar, all three kiosks repaid, a real Victron system (loan #11), architecture, and the one-command demo. No mainnet deployment is claimed yet.
+[Watch the narrated testnet demo (4 min 34 s)](demo/testnet-demo.mp4) and [read or edit its script](demo/hackathon-demo-script.md). The video covers the energy-to-repayment mechanism, why kiosks need finance, one synthetic kiosk (Kogelo, loan #17) followed from its village and shared Victron dashboard to its signed report and the operator’s payment on Stellar, all three kiosks repaid, a real Victron system (loan #11), architecture, and the one-command demo. No mainnet deployment is claimed yet.
 
 ## Architecture
 
@@ -103,7 +103,7 @@ The contract is the source of truth for time: day `86400`, week `604800`, grace 
 
 **What the kiosk is producing.** Every loan page with an open Victron site has a **Victron’s data against Stellar’s record** panel. For the latest reported day it fetches the 24 hourly solar readings from VRM, shows them beside the 24 readings signed on Stellar, and says whether they match. It also lists the equipment on site and links to the system’s Victron dashboard and to the Stellar transaction.
 
-**The system on Victron’s own site.** The three synthetic kiosks are shared publicly, so these open without a login: [Nakuru](https://vrm.victronenergy.com/installation/1089342/share/eeaab52f), [Kogelo](https://vrm.victronenergy.com/installation/1089340/share/0223d35e) and [Mto wa Mbu](https://vrm.victronenergy.com/installation/1089341/share/65344d92). The comparison panel reads them through the same links, so it sees what a lender sees. To add another shared system, put its share token in [`packages/shared/src/victron.ts`](packages/shared/src/victron.ts).
+**The system on Victron’s own site.** The three synthetic kiosks are shared publicly, so these open without a login: [Nakuru](https://vrm.victronenergy.com/installation/1089342/share/eeaab52f), [Kogelo](https://vrm.victronenergy.com/installation/1089340/share/0223d35e) and [Mto wa Mbu](https://vrm.victronenergy.com/installation/1089341/share/65344d92). The reporter and the comparison panel read them through the same links, so they see what a lender sees and need no Victron account. To add another shared system, put its share token in [`packages/shared/src/victron.ts`](packages/shared/src/victron.ts).
 
 To open the real demo system, go to <https://vrm.victronenergy.com/login>, choose **Try our free demo**, then open <https://vrm.victronenergy.com/installation/209689/dashboard>. No account is needed.
 
