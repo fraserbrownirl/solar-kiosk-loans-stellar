@@ -4,7 +4,11 @@
 
 Light Up Africa lets lenders fund solar battery-charging kiosks. An operator repays the principal plus a fixed return at a fixed token rate per kWh reported by the kiosk’s Victron charge controller. Hourly VRM readings become daily Soroban reports, weekly invoices, proportional lender repayments, and publicly verifiable Stellar events.
 
-**Try it in one command.** You need Docker, and no wallet, account, or configuration:
+**[Open the live demo](https://lightupafrica.vercel.app)** · **[Watch the video (4 min 36 s)](https://www.youtube.com/watch?v=YCyeDJeW-fk)**
+
+The live demo runs on Stellar testnet and needs no wallet to browse.
+
+**Or run it yourself in one command.** You need Docker, and no wallet, account, or configuration:
 
 ```sh
 git clone --depth 1 https://github.com/fraserbrownirl/solar-kiosk-loans-stellar.git
@@ -67,7 +71,7 @@ The testnet 5 USDC lifecycle succeeded on loan `#6`: `62,500,000` base units pai
 
 **Known issue in older loans:** loans `#1`–`#10` were created before the default return changed from 25% to 10%. Reports signed for loans on real Victron sites before `#11` also counted energy from the battery and grid as solar, so they over-state production. The reporter now counts only solar flows (`Pc + Pb + Pg`), and the loan page flags the older reports. A report is final once its week is invoiced, so those figures stay on testnet.
 
-[Watch the narrated testnet demo (4 min 34 s)](demo/testnet-demo.mp4) and [read or edit its script](demo/hackathon-demo-script.md). The video covers the energy-to-repayment mechanism, why kiosks need finance, one synthetic kiosk (Kogelo, loan #17) followed from its village and shared Victron dashboard to its signed report and the operator’s payment on Stellar, all three kiosks repaid, a real Victron system (loan #11), architecture, and the one-command demo. No mainnet deployment is claimed yet.
+[Watch the narrated testnet demo on YouTube (4 min 36 s)](https://www.youtube.com/watch?v=YCyeDJeW-fk). This repository also holds [the same video with a synthetic voice-over](demo/testnet-demo.mp4) and [its script](demo/hackathon-demo-script.md). The video covers the energy-to-repayment mechanism, why kiosks need finance, one synthetic kiosk (Kogelo, loan #17) followed from its village and shared Victron dashboard to its signed report and the operator’s payment on Stellar, all three kiosks repaid, a real Victron system (loan #11), architecture, and the one-command demo. No mainnet deployment is claimed yet.
 
 ## Architecture
 
